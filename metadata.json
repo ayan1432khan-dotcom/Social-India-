@@ -1,0 +1,11 @@
+{
+  "name": "Remix MySocialApp",
+  "description": "आपका अपना स्वतंत्र सोशल मीडिया नेटवर्क — तेज, सहज और सुरक्षित हिंदी सोशल मीडिया प्लेटफॉर्म।",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
