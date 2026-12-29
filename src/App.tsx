@@ -2762,19 +2762,6 @@ export default function App() {
     /* === END: FULL-SCREEN GEMINI BORDER === */
   );
 
-  if (!user) {
-    return (
-      <>
-        <LoginScreen
-          isDark={isDark}
-          onToggleDark={() => setIsDark((prev) => !prev)}
-          onLogin={handleLogin}
-          onDemoLogin={handleDemoLogin}
-        />
-        {geminiScreenBorderOverlay}
-      </>
-    );
-  }
 
   const navItems: { id: TabId; label: string; icon: typeof Home; count?: number }[] = [
     { id: 'home', label: t.nav.home, icon: Home },
@@ -3299,6 +3286,20 @@ export default function App() {
         }, 1400);
       }
     }, 120);
+
+  if (!user) {
+    return (
+      <>
+        <LoginScreen
+          isDark={isDark}
+          onToggleDark={() => setIsDark((prev) => !prev)}
+          onLogin={handleLogin}
+          onDemoLogin={handleDemoLogin}
+        />
+        {geminiScreenBorderOverlay}
+      </>
+    );
+  }
   };
 
   const isHomeCluster =
