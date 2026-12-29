@@ -5,6 +5,6 @@ import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <LanguageProvider>
-    <App />
+    <EB><App /></EB>
   </LanguageProvider>
 );
