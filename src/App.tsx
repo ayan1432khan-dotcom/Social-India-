@@ -3287,6 +3287,7 @@ export default function App() {
       }
     }, 120);
 
+};
   if (!user) {
     return (
       <>
@@ -3300,7 +3301,6 @@ export default function App() {
       </>
     );
   }
-  };
 
   const isHomeCluster =
     activeTab === 'home' || activeTab === 'groups' || activeTab === 'friends';
