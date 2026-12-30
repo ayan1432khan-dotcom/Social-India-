@@ -1,3 +1,5 @@
+import { StudioEditorBridge } from './studio-editor/StudioEditorBridge';
+import { persistMediaAsset } from './utils/mediaPersistence';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -248,6 +250,29 @@ export default function App() {
   );
   const [pendingReelVideoUrl, setPendingReelVideoUrl] = useState<string | null>(null);
   const [pendingReelVideoFile, setPendingReelVideoFile] = useState<Blob | File | null>(null);
+  const [studioEditorPayload, setStudioEditorPayload] = useState<{ src: string | null; file: Blob | File | null; type: 'image' | 'video'; mode: 'post' | 'story'; caption?: string; targetTab?: 'home' | 'reels' } | null>(null);
+  useEffect(() => {
+    const onDocChange = (e: Event) => {
+      if (activeTab === 'market' || activeTab === 'chat' || studioEditorPayload) return;
+      const input = e.target as HTMLInputElement | null;
+      if (!input || input.tagName !== 'INPUT' || input.type !== 'file') return;
+      if (input.closest('[data-no-studio-editor]')) return;
+      const file = input.files?.[0];
+      if (!file) return;
+      const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(file.name);
+      const isImg = !isVid && (file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|heic)$/i.test(file.name));
+      if (!isImg && !isVid) return;
+      e.stopImmediatePropagation();
+      const url = URL.createObjectURL(file);
+      const isStory = input.id === 'storyPhotoInput' || Boolean(input.closest('[data-story-composer]'));
+      const targetTab = input.id === 'reelVideoInput' || activeTab === 'reels' ? 'reels' : 'home';
+      setIsCreatePostModalOpen(false);
+      setStudioEditorPayload({ src: url, file, type: isVid ? 'video' : 'image', mode: isStory ? 'story' : 'post', targetTab });
+      input.value = '';
+    };
+    document.addEventListener('change', onDocChange, true);
+    return () => document.removeEventListener('change', onDocChange, true);
+  }, [activeTab, studioEditorPayload]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
   const [isCreatePostModalOpen, setIsCreatePostModalOpen] = useState(false);
@@ -4115,31 +4140,42 @@ export default function App() {
         userCity={user.city}
         onClose={() => setCameraModalMode(null)}
         onPublishLiveSummary={handlePublishLiveSummary}
+        onCaptureMedia={(mediaUrl, mediaType, mediaFile, caption, mediaMeta) => {
+          const isStoryDest = mediaMeta?.destination === 'story' || (mediaMeta?.destination !== 'post' && cameraTarget === 'story');
+          setCameraModalMode(null);
+          setStudioEditorPayload({ src: mediaUrl, file: mediaFile ?? null, type: mediaType, mode: isStoryDest ? 'story' : 'post', caption: caption ?? '', targetTab: mediaType === 'video' && activeTab === 'reels' ? 'reels' : 'home' });
+        }}
+        }}
+      />
+      <StudioEditorBridge
+        isOpen={Boolean(studioEditorPayload)}
+        mediaSrc={studioEditorPayload?.src ?? null}
+        mediaFile={studioEditorPayload?.file ?? null}
+        mediaType={studioEditorPayload?.type ?? 'image'}
+        initialMode={studioEditorPayload?.mode ?? 'post'}
+        initialCaption={studioEditorPayload?.caption ?? ''}
+        onClose={() => setStudioEditorPayload(null)}
         onShowToast={showToast}
-        onCaptureMedia={(mediaUrl, mediaType, _mediaFile, caption, mediaMeta) => {
-          const isStoryDestination =
-            mediaMeta?.destination === 'story' ||
-            (mediaMeta?.destination !== 'post' && cameraTarget === 'story');
-          if (isStoryDestination) {
-            handleAddStory(
-              caption || 'My Story',
-              mediaUrl,
-              mediaType,
-              mediaMeta?.mediaEdits,
-              {
-                localMediaId: mediaMeta?.localMediaId,
-                posterUrl: mediaMeta?.posterUrl,
-              }
-            );
-            switchTab('home');
-            showToast('Added to your Story!');
-            return;
-          }
-          handleCreatePost(caption ?? '', mediaUrl, mediaType, undefined, mediaMeta);
-          if (mediaType === 'video' && activeTab === 'reels') {
-            switchTab('reels');
-          } else {
-            switchTab('home');
+        onPublish={async (res) => {
+          const destTab = studioEditorPayload?.targetTab ?? 'home';
+          setStudioEditorPayload(null);
+          try {
+            const persisted = await persistMediaAsset(res.file, res.mediaType);
+            if (res.destination === 'story') {
+              handleAddStory(res.caption || 'My Story', persisted.url, persisted.mediaType, res.mediaEdits, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl });
+              switchTab('home');
+            } else {
+              handleCreatePost(res.caption || '', persisted.url, persisted.mediaType, undefined, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
+              switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
+            }
+          } catch {
+            if (res.destination === 'story') {
+              handleAddStory(res.caption || 'My Story', res.previewUrl, res.mediaType, res.mediaEdits);
+              switchTab('home');
+            } else {
+              handleCreatePost(res.caption || '', res.previewUrl, res.mediaType, undefined, { mediaEdits: res.mediaEdits });
+              switchTab('home');
+            }
           }
         }}
       />
