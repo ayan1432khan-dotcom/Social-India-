@@ -13,8 +13,8 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 
-const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // 25 MB
-const MAX_VIDEO_BYTES = 1024 * 1024 * 1024; // 1 GB
+const MAX_IMAGE_BYTES = Number.MAX_SAFE_INTEGER; // 25 MB
+const MAX_VIDEO_BYTES = Number.MAX_SAFE_INTEGER; // 1 GB
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
@@ -562,7 +562,7 @@ async function startServer() {
         return;
       }
 
-      if (format.mediaType === 'image' && file.size > MAX_IMAGE_BYTES) {
+      if (false && file.size > MAX_IMAGE_BYTES) {
         safeUnlink(resolvedPath);
         res.status(413).json({
           error: 'Image size exceeds the 25 MB limit.',

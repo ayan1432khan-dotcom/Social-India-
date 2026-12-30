@@ -193,6 +193,7 @@ export interface MediaEditorStudioProps {
   setSkipEditMode?: React.Dispatch<React.SetStateAction<boolean>>;
   onBackHome?: () => void;
   onPublishPost?: (payload: ExportCompletePayload) => void;
+  initialEditorMode?: 'post' | 'story';
 }
 
 interface OverlayTransform {
@@ -1365,6 +1366,7 @@ export default function MediaEditorStudio({
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     () => initialSession?.activeProjectId ?? null
   );
+  const [pendingExportPayload, setPendingExportPayload] = useState<ExportCompletePayload | null>(null);
   const [lastExportResult, setLastExportResult] = useState<{
     downloadUrl: string;
     filename: string;
@@ -4659,8 +4661,7 @@ export default function MediaEditorStudio({
             ? editorState.audioTrack.title
             : 'Original Audio',
       };
-      if (onExportComplete) onExportComplete(exportPayload);
-      if (onPublishPost) onPublishPost(exportPayload);
+      setPendingExportPayload(exportPayload);
     } catch (err) {
       setIsExporting(false);
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -4766,7 +4767,43 @@ export default function MediaEditorStudio({
     showToast('Deleted project from My Projects');
   };
 
-  const selectedAspect = ASPECT_PRESETS.find((a) => a.id === editorState.aspectId) || ASPECT_PRESETS[4];
+  const [naturalMediaRatio, setNaturalMediaRatio] = useState<number | null>(null);
+  useEffect(() => {
+    const first = editorState.clips[0];
+    if (!first?.src) return;
+    if (first.type === 'video') {
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.src = first.src;
+      v.onloadedmetadata = () => {
+        if (v.videoWidth && v.videoHeight) {
+          setNaturalMediaRatio(v.videoWidth / v.videoHeight);
+        }
+      };
+    } else {
+      const img = new Image();
+      img.src = first.src;
+      img.onload = () => {
+        if (img.naturalWidth && img.naturalHeight) {
+          setNaturalMediaRatio(img.naturalWidth / img.naturalHeight);
+        }
+      };
+    }
+  }, [editorState.clips]);
+
+  useEffect(() => {
+    setEditorState((prev) => ({
+      ...prev,
+      aspectId: initialEditorMode === 'story' ? '9:16' : ('original' as any),
+    }));
+  }, [initialEditorMode]);
+
+  const baseAspect = ASPECT_PRESETS.find((a) => a.id === editorState.aspectId) || ASPECT_PRESETS[0];
+  const activeRatio =
+    (editorState.aspectId as string) === 'original' && naturalMediaRatio
+      ? naturalMediaRatio
+      : baseAspect.ratio;
+  const selectedAspect = { ...baseAspect, ratio: activeRatio };
   const activeFilter = COLOR_FILTERS.find((f) => f.id === editorState.filterId) || COLOR_FILTERS[0];
   const activeGradient = CANVAS_GRADIENTS.find((g) => g.id === editorState.canvasGradient) || null;
   const combinedFilter = [
@@ -5110,7 +5147,8 @@ export default function MediaEditorStudio({
           style={{
             background: activeGradient ? activeGradient.css : editorState.canvasBg,
           }}
-          className={`relative h-full max-h-full aspect-[9/16] rounded-md overflow-hidden border border-zinc-800/80 flex items-center justify-center shadow-2xl transition-all duration-200 ${
+          style={{ aspectRatio: initialEditorMode === 'story' ? '9 / 16' : `${selectedAspect.ratio}` }}
+          className={`relative max-h-full max-w-full rounded-md overflow-hidden border border-zinc-800/80 flex items-center justify-center shadow-2xl transition-all duration-200 ${
             isFullscreen ? 'max-w-[92%]' : ''
           }`}
         >

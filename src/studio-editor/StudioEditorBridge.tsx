@@ -52,6 +52,13 @@ export function StudioEditorBridge({
     };
   }, [blobUrl, mediaType, mediaFile]);
 
+  useEffect(() => {
+    if (!isOpen && typeof document !== 'undefined') {
+      document.body.style.backgroundColor = '';
+      document.body.style.color = '';
+    }
+  }, [isOpen]);
+
   if (!isOpen || !blobUrl || typeof document === 'undefined') return null;
 
   const handleExportPublish = async (payload: ExportCompletePayload) => {
@@ -74,13 +81,7 @@ export function StudioEditorBridge({
         const fetchedBlob = await res.blob();
         finalFile = new File([fetchedBlob], isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`, { type: fetchedBlob.type || (isVid ? 'video/mp4' : 'image/jpeg') });
       }
-        payload.aspectId === '4:5' ||
-        payload.aspectId === '16:9' ||
-        payload.aspectId === '9:16'
-          ? payload.aspectId
-          : initialMode === 'story'
-          ? '9:16'
-          : '4:5';
+        (payload.aspectId as any) || (initialMode === 'story' ? '9:16' : 'original');
 
       onPublish({
         file: finalFile,
@@ -117,7 +118,7 @@ export function StudioEditorBridge({
           onClose={onClose}
           onExportComplete={handleExportPublish}
           onPublishPost={handleExportPublish}
-        />
+         initialEditorMode={initialMode} />
       </ThemeProvider>
     </div>,
     document.body

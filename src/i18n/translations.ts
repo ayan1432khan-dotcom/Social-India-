@@ -3229,7 +3229,7 @@ export const baseEnDictionary: TranslationDictionary = {
       followingStatus: 'Following',
       notFollowingStatus: 'Not following',
       viewProfileAria: (name) => `View ${name}'s profile`,
-      addFriendBtn: 'Add Friend',
+      addFriendBtn: 'Follow',
       followBackBtn: 'Follow Back',
       requestSentBtn: 'Request Sent',
       friendsAddedBtn: 'Friends',

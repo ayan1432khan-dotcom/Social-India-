@@ -174,6 +174,7 @@ function PostCardImpl({
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isMediaExpanded, setIsMediaExpanded] = useState(false);
+  const [isTextExpanded, setIsTextExpanded] = useState(false);
   const [heartBurstKey, setHeartBurstKey] = useState(0);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const commentInputRef = useRef<HTMLInputElement | null>(null);
@@ -1064,11 +1065,32 @@ function PostCardImpl({
                   {[post.videoCategory, post.videoMood].filter(Boolean).join(' · ')}
                 </p>
               )}
-              {post.text && (
-                <p className="text-[15px] leading-relaxed text-slate-800 dark:text-[#E4E6EB] whitespace-pre-wrap break-words">
-                  {post.text}
-                </p>
-              )}
+              {post.text && (() => {
+                const isLongText = post.text.length > 95 || post.text.split('\n').length > 2;
+                return (
+                  <div className="relative">
+                    <p
+                      className={`text-[15px] leading-relaxed text-slate-800 dark:text-[#E4E6EB] whitespace-pre-wrap break-words ${
+                        !isTextExpanded && isLongText ? 'line-clamp-2' : ''
+                      }`}
+                    >
+                      {post.text}
+                    </p>
+                    {isLongText && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsTextExpanded((prev) => !prev);
+                        }}
+                        className="mt-0.5 text-xs font-bold text-theme-accent hover:underline cursor-pointer"
+                      >
+                        {isTextExpanded ? 'less' : '...more'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ))
         )}
