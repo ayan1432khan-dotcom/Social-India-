@@ -4769,7 +4769,7 @@ export default function MediaEditorStudio({
 
   const [naturalMediaRatio, setNaturalMediaRatio] = useState<number | null>(null);
   useEffect(() => {
-    const first = editorState.clips[0];
+    const first = editorState?.clips?.[0];
     if (!first?.src) return;
     if (first.type === 'video') {
       const v = document.createElement('video');

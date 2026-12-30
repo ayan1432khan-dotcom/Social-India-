@@ -52,13 +52,6 @@ export function StudioEditorBridge({
     };
   }, [blobUrl, mediaType, mediaFile]);
 
-  useEffect(() => {
-    if (!isOpen && typeof document !== 'undefined') {
-      document.body.style.backgroundColor = '';
-      document.body.style.color = '';
-    }
-  }, [isOpen]);
-
   if (!isOpen || !blobUrl || typeof document === 'undefined') return null;
 
   const handleExportPublish = async (payload: ExportCompletePayload) => {
@@ -115,7 +108,13 @@ export function StudioEditorBridge({
       <ThemeProvider>
         <MobileEditor
           initialMedia={initialMedia}
-          onClose={onClose}
+          onClose={() => {
+        if (typeof document !== 'undefined') {
+          document.body.style.backgroundColor = '';
+          document.body.style.color = '';
+        }
+        onClose();
+      }}
           onExportComplete={handleExportPublish}
           onPublishPost={handleExportPublish}
          initialEditorMode={initialMode} />
