@@ -4145,7 +4145,6 @@ export default function App() {
           setCameraModalMode(null);
           setStudioEditorPayload({ src: mediaUrl, file: mediaFile ?? null, type: mediaType, mode: isStoryDest ? 'story' : 'post', caption: caption ?? '', targetTab: mediaType === 'video' && activeTab === 'reels' ? 'reels' : 'home' });
         }}
-        }}
       />
       <StudioEditorBridge
         isOpen={Boolean(studioEditorPayload)}
