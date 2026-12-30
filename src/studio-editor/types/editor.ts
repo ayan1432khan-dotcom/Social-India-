@@ -3257,9 +3257,6 @@ export async function fetchTenorMedia(
   });
   return { items: paged, nextPos: String(page + 1), hasMore: page < 10, offlineFallback: false };
 }
-    };
-  }
-}
 
 export interface InitialMediaInput {
   uri?: string;
