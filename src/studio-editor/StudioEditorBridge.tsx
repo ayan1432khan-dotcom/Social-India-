@@ -56,31 +56,24 @@ export function StudioEditorBridge({
 
   const handleExportPublish = async (payload: ExportCompletePayload) => {
     try {
-      const firstClip = payload.clips?.[0];
-      const finalPreviewUrl = firstClip?.uri || payload.image || blobUrl;
-      const isVid = firstClip?.type === 'video' || mediaType === 'video';
-
+      const exportedUrl = payload.image;
+      const isVid = Boolean((payload as ExportCompletePayload & { exportedIsVideo?: boolean }).exportedIsVideo) || mediaType === 'video';
+      const finalPreviewUrl = exportedUrl || payload.clips?.[0]?.uri || blobUrl;
       let finalFile: File;
-      if (mediaFile instanceof File) {
+      if (exportedUrl && (exportedUrl.startsWith('blob:') || exportedUrl.startsWith('data:'))) {
+        const res = await fetch(exportedUrl);
+        const fetchedBlob = await res.blob();
+        const actualVid = fetchedBlob.type.startsWith('video/') || isVid;
+        finalFile = new File([fetchedBlob], actualVid ? `studio_${Date.now()}.webm` : `studio_${Date.now()}.png`, { type: fetchedBlob.type || (actualVid ? 'video/webm' : 'image/png') });
+      } else if (mediaFile instanceof File) {
         finalFile = mediaFile;
       } else if (mediaFile instanceof Blob) {
-        finalFile = new File(
-          [mediaFile],
-          isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`,
-          { type: mediaFile.type || (isVid ? 'video/mp4' : 'image/jpeg') }
-        );
+        finalFile = new File([mediaFile], isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`, { type: mediaFile.type || (isVid ? 'video/mp4' : 'image/jpeg') });
       } else {
         const res = await fetch(finalPreviewUrl);
         const fetchedBlob = await res.blob();
-        finalFile = new File(
-          [fetchedBlob],
-          isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`,
-          { type: fetchedBlob.type || (isVid ? 'video/mp4' : 'image/jpeg') }
-        );
+        finalFile = new File([fetchedBlob], isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`, { type: fetchedBlob.type || (isVid ? 'video/mp4' : 'image/jpeg') });
       }
-
-      const validAspect: MediaEditorResult['aspectId'] =
-        payload.aspectId === '1:1' ||
         payload.aspectId === '4:5' ||
         payload.aspectId === '16:9' ||
         payload.aspectId === '9:16'
@@ -92,7 +85,7 @@ export function StudioEditorBridge({
       onPublish({
         file: finalFile,
         previewUrl: finalPreviewUrl,
-        mediaType: isVid ? 'video' : 'image',
+        mediaType: finalFile.type.startsWith('video/') ? 'video' : 'image',
         caption: payload.caption?.trim() || initialCaption || '',
         destination: initialMode === 'story' ? 'story' : 'post',
         aspectId: validAspect,

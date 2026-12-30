@@ -608,7 +608,7 @@ export async function deleteStudioProject(projectId: string): Promise<SavedStudi
   return loadStudioProjects();
 }
 
-export function triggerBrowserFileDownload(url: string, filename: string): void {
+export function // disabled browser popup: triggerBrowserFileDownload(url: string, filename: string): void {
   if (typeof document === 'undefined' || !url) return;
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -4138,7 +4138,7 @@ export async function renderAndDownloadStudioExport(options: {
           const filename = `SocialIndia_Studio_${stamp}.${fileExt}`;
           const downloadUrl = URL.createObjectURL(finalBlob);
           onProgress(99, 'Downloading to phone gallery...');
-          triggerBrowserFileDownload(downloadUrl, filename);
+          // disabled browser popup: triggerBrowserFileDownload(downloadUrl, filename);
           onProgress(100, 'Saved to Gallery & My Projects!');
           tempObjectUrls.forEach((u) => URL.revokeObjectURL(u));
           return {
@@ -4209,7 +4209,7 @@ export async function renderAndDownloadStudioExport(options: {
   tempObjectUrls.forEach((u) => URL.revokeObjectURL(u));
   const filename = `SocialIndia_Studio_${stamp}.png`;
   onProgress(96, 'Downloading to phone gallery...');
-  triggerBrowserFileDownload(imageUrl, filename);
+  // disabled browser popup: triggerBrowserFileDownload(imageUrl, filename);
   onProgress(100, 'Saved to Gallery & My Projects!');
 
   return {

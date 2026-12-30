@@ -4637,7 +4637,7 @@ export default function MediaEditorStudio({
 
       const exportPayload: ExportCompletePayload = {
         caption: postCaption.trim() || 'Created with Pro Studio Editor ✨',
-        image: firstClip?.src || SAMPLE_IMAGES.lake,
+        image: rendered.downloadUrl || firstClip?.src || SAMPLE_IMAGES.lake, exportedIsVideo: rendered.isVideo,
         clips: editorState.clips,
         aspectId: editorState.aspectId,
         crop: skipEditMode ? null : firstClip?.crop || null,
