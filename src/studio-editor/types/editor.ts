@@ -3228,50 +3228,35 @@ export async function fetchTenorMedia(
   mode: 'gifs' | 'stickers',
   query: string,
   pos = '',
-  limit = 24
+  limit = 120
 ): Promise<{ items: GiphyMediaItem[]; nextPos: string; hasMore: boolean; offlineFallback: boolean }> {
-  const cleanQuery = (query || 'trending').trim();
-  const isTrending = !cleanQuery || cleanQuery.toLowerCase() === 'trending';
-  const searchQuery = isTrending ? '' : cleanQuery;
+  const cleanQuery = (query || 'trending').trim().toLowerCase();
   const page = Math.max(1, Number(pos) || 1);
-
-  try {
-    let { items, count } = await query7TvAnimatedEmotes(searchQuery, page, limit, true);
-    if (page === 1 && items.length < 4 && searchQuery) {
-      const relaxed = await query7TvAnimatedEmotes(searchQuery, 1, limit, false);
-      const seen = new Set(items.map((it) => it.previewUrl));
-      const merged = [...items, ...relaxed.items.filter((it) => !seen.has(it.previewUrl))];
-      items = merged;
-      count = Math.max(count, relaxed.count);
-    }
-
-    if (page === 1 && mode !== 'gifs') {
-      const localNoto = getMatchingAnimated3DEmojis(cleanQuery).slice(0, isTrending ? 8 : 6);
-      const seen = new Set(localNoto.map((n) => n.previewUrl));
-      items = [...localNoto, ...items.filter((it) => !seen.has(it.previewUrl))];
-    }
-
-    const hasMore = items.length > 0 && (page * limit < count || page < 50);
-    return {
-      items,
-      nextPos: hasMore ? String(page + 1) : '',
-      hasMore,
-      offlineFallback: false,
-    };
-  } catch {
-    // Graceful local animated Noto emoji fallback if offline
-    const fallbackMatches = getMatchingAnimated3DEmojis(cleanQuery);
-    const pool = fallbackMatches.length > 0 ? fallbackMatches : getMatchingAnimated3DEmojis('trending');
-    const offset = (page - 1) * limit;
-    const paged = Array.from({ length: limit }, (_, idx) => {
-      const base = pool[(offset + idx) % pool.length];
-      return { ...base, id: `${base.id}_fb_${page}_${idx}` };
-    });
-    return {
-      items: paged,
-      nextPos: String(page + 1),
-      hasMore: true,
-      offlineFallback: false,
+  const PACKS: Record<string, string[]> = {
+    trending: ['1f525','1f496','1f44d','1f514','1f64f','1f382','1f973','1f60a','1f60d','1f929','1f60e','1f4af','1f451','2728','1f389','1f680','1f4aa','1f3c6','1f31f','1f4ab','1f918','1f44f','1f64c','1f49e','1f495','1f493','1f497','1f498','1f49d','1f970','1f618','1f602','1f923','1f607','1f979','1f63b','1f339','1f33a','1f33b','1f338','1f33c','1f337','1f98b','1f308','2600-fe0f','1f319','2b50','1f3b5','1f3b6','1f3a4','1f3ac','1f4f8','1f48e','1f4b0','1f381','1f388','1f38a','1f942','1f370','1f355','1f354','2615','1f9cb','1f36d','1f36b','1f353','1f96d','1f349','1f34a','1f34b','1f352','1f351','1f34d','1f95d','1f336-fe0f','1f386','1f387','1f9e8','1fa94','1f54a-fe0f','1f985','1f981','1f405','1f418','1f99a','1f42c','1f436','1f431','1f43c','1f428','1f98a','1f984','1f30d','1f3d4-fe0f','1f3d6-fe0f','1f697','1f3cd-fe0f','2708-fe0f','1f6f8','1f3ae','1f3af','1f3b2','1f9e9','1f52e','1fa84'],
+    love: ['2764-fe0f','1f496','1f497','1f493','1f49e','1f495','1f498','1f49d','1f49f','2763-fe0f','1f48b','1f970','1f60d','1f618','1f61a','1f619','1f617','1f63b','1f46b','1f491','1f48d','1f490','1f339','1f33a','1f337','1f338','1f940','1f48c','1f380','1f9f8','1f36b','1f353','1f352','1f351','1f377','1f942','2728','1f31f','1f4ab','1f319','1f308','1f98b','1f54a-fe0f','1f979','1f60a','263a-fe0f','1f917','1f440','1f97a','1f648','1f649','1f64a','1f483','1f57a','1f3b6','1f3b5','1f451','1f48e','1f381','1f388','1f389','1f38a','1f525','1f4af','2665-fe0f','1f9e1','1f49b','1f49a','1f499','1f49c','1f90e','1f5a4','1f90d','1fa77','1fa75','1fa76','1f494','2764-fe0f-200d-1f525','2764-fe0f-200d-1fa79','1f91e','1faf6','1f44c','1f90c','1f91d','1f64f','1f31e','1f305','1f304','1f307','1f303','1f30c','1f320','1fa90','2601-fe0f','26c5','1f334','1f335','1f33f','1f340','1f341','1f342','1f343'],
+    like: ['1f44d','1f44f','1f64c','1f44c','1f90c','1f91f','1f918','270c-fe0f','1f91e','1faf6','1f44a','270a','1f91b','1f91c','1f4aa','1f64f','1f91d','1f44b','1f91a','1f590-fe0f','270b','1f596','1f446','1f447','1f448','1f449','261d-fe0f','1f440','1f525','1f4af','2728','1f31f','1f4ab','2b50','1f3c6','1f947','1f948','1f949','1f396-fe0f','1f3c5','1f451','1f48e','1f680','1f3af','2705','2611-fe0f','1f4a5','1f4a2','1f4ac','1f4ad','1f5e8-fe0f','1f4e2','1f4e3','1f514','1f4f2','1f4f1','1f4bb','1f3a5','1f4f9','1f4f8','1f4fd-fe0f','1f3ac','1f3a4','1f3a7','1f3b5','1f3b6','1f60e','1f929','1f60a','1f601','1f604','1f603','1f600','1f973','1f389','1f38a','1f388','1f381','1f4b0','1f4b8','1f4b5','1f4c8','1f4ca','1f51d','1f51c','1f51b','1f51a','1f519','27a1-fe0f','2b06-fe0f','2197-fe0f','1f504','1f501','1f502','1f53a','1f53c','23eb','1f537','1f536','1f7e2','1f7e1','1f7e0','1f534'],
+    subscribe: ['1f514','1f515','1f4e2','1f4e3','1f4fa','1f4f9','1f3a5','1f3ac','1f4fd-fe0f','1f4f8','1f4f7','1f4f1','1f4f2','1f4bb','1f5a5-fe0f','2328-fe0f','1f5b1-fe0f','1f3a4','1f3a7','1f3b5','1f3b6','1f3b9','1f3b8','1f941','1f449','1f448','1f446','1f447','1f44d','1f44f','1f64c','1f64f','2764-fe0f','1f496','1f525','1f4af','2728','1f31f','2b50','1f4ab','1f680','1f3af','1f3c6','1f451','1f48e','1f389','1f38a','1f388','1f381','1f973','1f60e','1f929','1f60a','1f604','1f4ac','1f5e8-fe0f','1f4ad','1f4a5','26a1','1f50a','1f509','1f508','1f507','1f4fb','1f4f0','1f4d6','1f4da','1f4dd','270f-fe0f','1f58a-fe0f','1f4cc','1f4cd','1f4ce','1f517','1f510','1f511','1f6e1-fe0f','2705','2714-fe0f','274c','2757','2753','203c-fe0f','2049-fe0f','1f195','1f199','1f192','1f193','1f197','1f198','1f51d','1f51b','1f51c','1f534','1f7e2','1f535','1f7e1','1f7e3','1f7e0','26aa','26ab','1f536','1f537']
+  };
+  let codes = PACKS.trending;
+  if (cleanQuery.includes('love') || cleanQuery.includes('heart') || cleanQuery.includes('pyar')) codes = PACKS.love;
+  else if (cleanQuery.includes('like') || cleanQuery.includes('follow')) codes = PACKS.like;
+  else if (cleanQuery.includes('sub') || cleanQuery.includes('bell')) codes = PACKS.subscribe;
+  else { codes = [...PACKS.trending, ...PACKS.love, ...PACKS.like, ...PACKS.subscribe]; }
+  const notoBase = getMatchingAnimated3DEmojis(cleanQuery);
+  const twemojiItems: GiphyMediaItem[] = codes.map((code, idx) => {
+    const url = `https://jsdelivr.net{code}.svg`;
+    return { id: `tw_${cleanQuery}_${page}_${idx}_${code}`, title: `Sticker ${idx + 1}`, previewUrl: url, url, width: 120, height: 120, isSticker: true };
+  });
+  const combined = [...notoBase, ...twemojiItems];
+  const pageSize = Math.max(105, limit);
+  const offset = (page - 1) * pageSize;
+  const paged = Array.from({ length: pageSize }, (_, i) => {
+    const item = combined[(offset + i) % combined.length];
+    return { ...item, id: `${item.id}_p${page}_${i}` };
+  });
+  return { items: paged, nextPos: String(page + 1), hasMore: page < 10, offlineFallback: false };
+}
     };
   }
 }

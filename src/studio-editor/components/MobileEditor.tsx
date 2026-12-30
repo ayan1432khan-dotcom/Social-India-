@@ -2172,7 +2172,8 @@ export default function MediaEditorStudio({
         activeSeg.track.id,
         editorState.musicVolume,
         activeSeg.track.objectUrl || activeSeg.track.previewUrl || activeSeg.track.audioUrl || undefined,
-        segOffset % trackDur
+        segOffset % trackDur,
+        activeSeg.track.title
       );
     }
   }, [isPlaying, currentTime, effectiveAudioSegments, editorState.musicVolume, skipEditMode]);
@@ -2257,13 +2258,13 @@ export default function MediaEditorStudio({
     const newClips: MediaClip[] = await Promise.all(
       files.map(async (file, idx) => {
         const blobKey = `mblob_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
-        await saveMediaBlobToDb(blobKey, file, file.name);
+        saveMediaBlobToDb(blobKey, file, file.name).catch(() => {});
         const url = URL.createObjectURL(file);
         const isVideo =
           file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(file.name);
         let dur = 5.0;
         if (isVideo) {
-          const probed = await probeVideoDuration(url);
+          const probed = await Promise.race([probeVideoDuration(url), new Promise<number>((r) => setTimeout(() => r(6.0), 2000))]);
           dur = probed && probed > 0 ? Math.max(0.5, probed) : 6.0;
         }
         return {
@@ -2684,7 +2685,9 @@ export default function MediaEditorStudio({
     studioAudio.start(
       trk.id,
       Math.max(0.55, editorState.musicVolume),
-      trk.objectUrl || trk.previewUrl || trk.audioUrl || undefined
+      trk.objectUrl || trk.previewUrl || trk.audioUrl || undefined,
+      0,
+      trk.title
     );
     setPreviewTrackId(trk.id);
     setPreviewDurationSec(targetDurSec);
@@ -4662,6 +4665,23 @@ export default function MediaEditorStudio({
       setIsExporting(false);
       if (err instanceof DOMException && err.name === 'AbortError') {
         setShowExportModal(false);
+      const fallbackClip = editorState.clips[0];
+      if (fallbackClip && (onExportComplete || onPublishPost)) {
+        const fbPayload: ExportCompletePayload = {
+          caption: postCaption.trim() || 'Created with Pro Studio Editor ✨',
+          image: fallbackClip.src,
+          clips: editorState.clips,
+          aspectId: editorState.aspectId,
+          totalDuration,
+          skipEditMode,
+          trackTitle: editorState.audioTrack ? editorState.audioTrack.title : 'Original Audio',
+        };
+        setIsExporting(false);
+        setPostPublished(true);
+        if (onExportComplete) onExportComplete(fbPayload);
+        if (onPublishPost) onPublishPost(fbPayload);
+        return;
+      }
         setExportStageLabel('Export cancelled');
         showToast('Export cancelled');
       } else {

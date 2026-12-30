@@ -1,4 +1,5 @@
-import { StudioEditorBridge } from './studio-editor/StudioEditorBridge';
+import { lazy, Suspense } from 'react';
+const StudioEditorBridge = lazy(() => import('./studio-editor/StudioEditorBridge').then(m => ({ default: m.StudioEditorBridge })));
 import { persistMediaAsset } from './utils/mediaPersistence';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -4146,7 +4147,7 @@ export default function App() {
           setStudioEditorPayload({ src: mediaUrl, file: mediaFile ?? null, type: mediaType, mode: isStoryDest ? 'story' : 'post', caption: caption ?? '', targetTab: mediaType === 'video' && activeTab === 'reels' ? 'reels' : 'home' });
         }}
       />
-      <StudioEditorBridge
+      <Suspense fallback={null}><StudioEditorBridge
         isOpen={Boolean(studioEditorPayload)}
         mediaSrc={studioEditorPayload?.src ?? null}
         mediaFile={studioEditorPayload?.file ?? null}
@@ -4178,6 +4179,7 @@ export default function App() {
           }
         }}
       />
+      </Suspense>
 
       <input
         id="studioPhotoInput"
