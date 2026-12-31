@@ -5068,7 +5068,8 @@ export default function MediaEditorStudio({
           <button
             type="button"
             onClick={() => {
-              const closeHandler = onClose || onBackHome;
+              window.dispatchEvent(new Event('socialindia:close-story-composer'));
+                    const closeHandler = onClose || onBackHome;
               if (closeHandler) {
                 closeHandler();
               } else {

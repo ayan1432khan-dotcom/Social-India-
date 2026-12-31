@@ -175,6 +175,15 @@ export function StoriesBar({
   const [isHoldingPause, setIsHoldingPause] = useState(false);
   const [isReplyFocused, setIsReplyFocused] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  useEffect(() => {
+    const closeComposer = () => setIsCreating(false);
+    window.addEventListener('socialindia:close-story-composer', closeComposer);
+    window.addEventListener('socialindia:open-studio-editor', closeComposer);
+    return () => {
+      window.removeEventListener('socialindia:close-story-composer', closeComposer);
+      window.removeEventListener('socialindia:open-studio-editor', closeComposer);
+    };
+  }, []);
   const [caption, setCaption] = useState('');
   const [previewImage, setPreviewImage] = useState<string>(COVER_IMAGE_URL);
   const [storyMediaType, setStoryMediaType] = useState<'image' | 'video'>('image');

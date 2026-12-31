@@ -589,6 +589,20 @@ export async function persistMediaAsset(
   }
 
   onProgress?.(60);
+  if (mediaType === 'video' && file.size > 80 * 1024 * 1024) {
+    const fastUrl = URL.createObjectURL(file);
+    const fastKey = `fast_vid_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    sessionUrlCache.set(fastKey, { objectUrl: fastUrl, posterDataUrl: posterUrl });
+    onProgress?.(100);
+    return {
+      url: fastUrl,
+      localMediaId: fastKey,
+      posterUrl,
+      mimeType: file.type || 'video/mp4',
+      size: file.size,
+      mediaType,
+    };
+  }
   const localId = await saveMediaToIndexedDB(file, mediaType, posterUrl);
 
   if (signal?.aborted) {
@@ -621,11 +635,14 @@ export async function persistMediaAsset(
     };
   }
 
-  const dataUrl = await blobToDataUrl(file);
+  // For large videos (up to 1GB+), never convert to Base64 DataURL (which crashes mobile RAM); use instant Blob ObjectURL
+  const instantBlobUrl = URL.createObjectURL(file);
+  const memKey = `mem_vid_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  sessionUrlCache.set(memKey, { objectUrl: instantBlobUrl, posterDataUrl: posterUrl });
   onProgress?.(100);
   return {
-    url: dataUrl,
-    localMediaId: '',
+    url: instantBlobUrl,
+    localMediaId: memKey,
     posterUrl,
     mimeType: file.type || 'video/mp4',
     size: file.size,
