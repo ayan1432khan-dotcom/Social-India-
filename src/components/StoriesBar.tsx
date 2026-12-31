@@ -987,7 +987,7 @@ export function StoriesBar({
               aria-hidden="true"
               className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
-            <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#242429] p-5 shadow-2xl">
+            <div data-story-composer="true" className="relative z-10 w-full max-w-md bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#242429] p-5 shadow-2xl">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-display text-lg font-bold text-slate-900 dark:text-[#E4E6EB]">
                   {t.stories.addStoryTitle}
@@ -1086,7 +1086,7 @@ export function StoriesBar({
                         type="file"
                         accept={GALLERY_ACCEPT}
                         disabled={isUploading}
-                        onChange={handleFileChange}
+                        onChangeCapture={() => setIsCreating(false)} onChange={handleFileChange}
                         className="sr-only"
                       />
                     </label>
