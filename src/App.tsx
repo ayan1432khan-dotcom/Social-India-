@@ -4190,13 +4190,14 @@ export default function App() {
           }
           try {
             const persisted = await persistMediaAsset(res.file, res.mediaType);
+            const finalMediaUrl = (res.previewUrl && (res.previewUrl.startsWith("data:") || res.previewUrl.startsWith("blob:"))) ? res.previewUrl : persisted.url;
             if (res.destination === 'story') {
               setPendingStoryPhoto(null);
               setPendingStoryFile(null);
-              handleAddStory(res.caption || 'My Story', persisted.url, persisted.mediaType, res.mediaEdits, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl });
+              handleAddStory(res.caption || 'My Story', finalMediaUrl, res.mediaType, res.mediaEdits, { posterUrl: persisted.posterUrl || (res.mediaType === "image" ? finalMediaUrl : undefined) });
               switchTab('home');
             } else {
-              handleCreatePost(res.caption || '', persisted.url, persisted.mediaType, undefined, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
+              handleCreatePost(res.caption || '', finalMediaUrl, res.mediaType, undefined, { posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
               switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
             }
           } catch {
