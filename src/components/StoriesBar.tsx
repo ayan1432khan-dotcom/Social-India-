@@ -1045,9 +1045,7 @@ export function StoriesBar({
                 >
                   <ImagePlus className="w-6 h-6 text-[#1877F2]" />
                   <span>{t.common.gallery}</span>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
+                  <input id="storyPhotoInput" ref={fileInputRef} type="file"
                     accept={GALLERY_ACCEPT}
                     onChange={(e) => {
                       setIsCreating(false);
