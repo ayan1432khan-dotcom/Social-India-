@@ -1003,7 +1003,13 @@ export function StoriesBar({
               </div>
 
               <form onSubmit={handleCreateSubmit} className="space-y-4">
-                <div className="relative h-52 rounded-xl overflow-hidden border border-slate-200 dark:border-[#242429] bg-slate-100 dark:bg-[#1B1B1F]">
+                <div className="relative aspect-[9/16] w-56 max-h-[340px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-[#242429] bg-slate-900 flex items-center justify-center shadow-md">
+                  <img
+                    src={previewImage}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
+                  />
                   {storyMediaType === 'video' ? (
                     <video
                       src={previewImage}
@@ -1012,16 +1018,16 @@ export function StoriesBar({
                       loop
                       muted
                       playsInline
-                      className="w-full h-full object-contain bg-black"
+                      className="relative z-10 w-full h-full object-contain"
                     />
                   ) : (
                     <img
                       src={previewImage}
                       alt={t.stories.previewAlt}
-                      className="w-full h-full object-cover"
+                      className="relative z-10 w-full h-full object-contain"
                     />
                   )}
-                  <div className="absolute bottom-3 right-3 left-3 flex items-center justify-end gap-2 flex-wrap">
+                  <div className="absolute z-20 bottom-3 right-3 left-3 flex items-center justify-center gap-2 flex-wrap">
                     {onOpenCameraForStory && (
                       <button
                         type="button"
