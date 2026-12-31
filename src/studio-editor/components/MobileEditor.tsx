@@ -5146,20 +5146,29 @@ export default function MediaEditorStudio({
         <div
           style={{
             background: activeGradient ? activeGradient.css : editorState.canvasBg,
+            aspectRatio: initialEditorMode === 'story' ? '9 / 16' : `${selectedAspect.ratio}`,
           }}
-          style={{ aspectRatio: initialEditorMode === 'story' ? '9 / 16' : `${selectedAspect.ratio}` }}
-          className={`relative max-h-full max-w-full rounded-md overflow-hidden border border-zinc-800/80 flex items-center justify-center shadow-2xl transition-all duration-200 ${
+          className={`relative ${initialEditorMode === 'story' ? 'h-full' : ''} max-h-full max-w-full rounded-md overflow-hidden border border-zinc-800/80 flex items-center justify-center shadow-2xl transition-all duration-200 ${
             isFullscreen ? 'max-w-[92%]' : ''
           }`}
         >
-          {/* Blurred backdrop when aspect ratio creates bars */}
-          {editorState.canvasBlur && activeClipInfo.clip && (
-            <img
-              src={activeClipInfo.clip.src}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
-            />
+          {/* Blurred backdrop when aspect ratio creates bars (always active in Story 9:16 mode) */}
+          {(initialEditorMode === 'story' || editorState.canvasBlur) && activeClipInfo.clip && (
+            activeClipInfo.clip.type === 'video' ? (
+              <video
+                src={activeClipInfo.clip.src}
+                muted
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-65 pointer-events-none"
+              />
+            ) : (
+              <img
+                src={activeClipInfo.clip.src}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-65 pointer-events-none"
+              />
+            )
           )}
 
           {/* Active Aspect-Ratio & Cropped Framed Viewport */}
@@ -5169,9 +5178,13 @@ export default function MediaEditorStudio({
             const cropCfg = isCroppingNow ? draftCrop : clip.crop || DEFAULT_CROP;
             const cSafeW = Math.max(0.05, cropCfg.width || 1);
             const cSafeH = Math.max(0.05, cropCfg.height || 1);
+            const baseViewportRatio =
+              initialEditorMode === 'story' && naturalMediaRatio
+                ? naturalMediaRatio
+                : selectedAspect.ratio;
             const effectiveRatio = isCroppingNow
-              ? selectedAspect.ratio
-              : (selectedAspect.ratio * cSafeW) / cSafeH;
+              ? baseViewportRatio
+              : (baseViewportRatio * cSafeW) / cSafeH;
             const innerWMult = isCroppingNow ? 1 : 1 / cSafeW;
             const innerHMult = isCroppingNow ? 1 : 1 / cSafeH;
             const shiftXPct = isCroppingNow ? 0 : (0.5 - ((cropCfg.x || 0) + cSafeW / 2)) * 100;
