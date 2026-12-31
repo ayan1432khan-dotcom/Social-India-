@@ -3214,8 +3214,7 @@ export default function App() {
     const isImage = isSupportedImageFile(file);
     if (
       (!isImage && !isVideo) ||
-      (isImage && file.size > MAX_IMAGE_BYTES) ||
-      (isVideo && file.size > MAX_VIDEO_BYTES)
+      false
     ) {
       e.target.value = '';
       return;
@@ -3230,7 +3229,7 @@ export default function App() {
 
   const handleCreateReelVideo = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !isSupportedVideoFile(file) || file.size > MAX_VIDEO_BYTES) {
+    if (!file || !isSupportedVideoFile(file) ) {
       e.target.value = '';
       return;
     }
@@ -4174,6 +4173,8 @@ export default function App() {
           try {
             const persisted = await persistMediaAsset(res.file, res.mediaType);
             if (res.destination === 'story') {
+              setPendingStoryPhoto(null);
+              setPendingStoryFile(null);
               handleAddStory(res.caption || 'My Story', persisted.url, persisted.mediaType, res.mediaEdits, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl });
               switchTab('home');
             } else {
@@ -4182,6 +4183,8 @@ export default function App() {
             }
           } catch {
             if (res.destination === 'story') {
+              setPendingStoryPhoto(null);
+              setPendingStoryFile(null);
               handleAddStory(res.caption || 'My Story', res.previewUrl, res.mediaType, res.mediaEdits);
               switchTab('home');
             } else {

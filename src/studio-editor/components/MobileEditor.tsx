@@ -5107,8 +5107,6 @@ export default function MediaEditorStudio({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <ThemeToggle compact />
-
           <button
             type="button"
             onClick={() => {
@@ -5130,7 +5128,7 @@ export default function MediaEditorStudio({
             disabled={isExporting}
             className="min-h-[36px] px-3.5 sm:px-4 rounded-full bg-[#D91B42] dark:bg-[#FF4D6D] hover:brightness-110 active:scale-95 disabled:opacity-60 text-white text-xs font-bold tracking-wide transition-all whitespace-nowrap shrink-0"
           >
-            {isExporting ? `${exportProgress}%` : skipEditMode ? 'Post' : 'Export'}
+            {isExporting ? `${exportProgress}%` : initialEditorMode === 'story' ? 'Post Story' : 'Post'}
           </button>
         </div>
       </header>
