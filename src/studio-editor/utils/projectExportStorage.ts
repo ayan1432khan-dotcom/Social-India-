@@ -3641,8 +3641,9 @@ export async function renderAndDownloadStudioExport(options: {
         state.animationId !== 'none' ||
         state.texts.some((t) => t.textAnim && t.textAnim !== 'none')));
 
+  const isFourFive = state.aspectId === '4:5';
   const canvasW = isVideoProject ? 720 : 1080;
-  const canvasH = isVideoProject ? 1280 : 1920;
+  const canvasH = isFourFive ? (isVideoProject ? 900 : 1350) : (isVideoProject ? 1280 : 1920);
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
   canvas.height = canvasH;

@@ -4796,7 +4796,7 @@ export default function MediaEditorStudio({
   useEffect(() => {
     setEditorState((prev) => ({
       ...prev,
-      aspectId: initialEditorMode === 'story' ? '9:16' : ('original' as any),
+      aspectId: initialEditorMode === 'story' ? '9:16' : '4:5',
     }));
   }, [initialEditorMode]);
 
@@ -5178,13 +5178,9 @@ export default function MediaEditorStudio({
             const cropCfg = isCroppingNow ? draftCrop : clip.crop || DEFAULT_CROP;
             const cSafeW = Math.max(0.05, cropCfg.width || 1);
             const cSafeH = Math.max(0.05, cropCfg.height || 1);
-            const baseViewportRatio =
-              initialEditorMode === 'story' && naturalMediaRatio
-                ? naturalMediaRatio
-                : selectedAspect.ratio;
             const effectiveRatio = isCroppingNow
-              ? baseViewportRatio
-              : (baseViewportRatio * cSafeW) / cSafeH;
+              ? selectedAspect.ratio
+              : (selectedAspect.ratio * cSafeW) / cSafeH;
             const innerWMult = isCroppingNow ? 1 : 1 / cSafeW;
             const innerHMult = isCroppingNow ? 1 : 1 / cSafeH;
             const shiftXPct = isCroppingNow ? 0 : (0.5 - ((cropCfg.x || 0) + cSafeW / 2)) * 100;
