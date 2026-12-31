@@ -1359,6 +1359,13 @@ export default function MediaEditorStudio({
   const [exportProgress, setExportProgress] = useState(0);
   const [exportStageLabel, setExportStageLabel] = useState('Preparing studio export...');
   const [isExporting, setIsExporting] = useState(false);
+  const [isDownloadingAgain, setIsDownloadingAgain] = useState(false);
+  const [downloadToastInfo, setDownloadToastInfo] = useState<string | null>(null);
+  const lockAllEditsInPlace = useCallback(() => {
+    setSelectedOverlayId(null);
+    setInlineTextSession(null);
+    setSelectedLayer((prev) => (prev && prev.kind !== 'audio' ? null : prev));
+  }, []);
   const [postCaption, setPostCaption] = useState('Chasing turquoise waters & golden dusk ✨ #SocialIndia');
   const [postPublished, setPostPublished] = useState(false);
   const [savedProjects, setSavedProjects] = useState<SavedStudioProject[]>([]);
@@ -5124,7 +5131,7 @@ export default function MediaEditorStudio({
 
           <button
             type="button"
-            onClick={handleImmediateExport}
+            onClick={() => { lockAllEditsInPlace(); handleImmediateExport(); }}
             disabled={isExporting}
             className="min-h-[36px] px-3.5 sm:px-4 rounded-full bg-[#D91B42] dark:bg-[#FF4D6D] hover:brightness-110 active:scale-95 disabled:opacity-60 text-white text-xs font-bold tracking-wide transition-all whitespace-nowrap shrink-0"
           >
@@ -5146,7 +5153,7 @@ export default function MediaEditorStudio({
         <div
           style={{
             background: activeGradient ? activeGradient.css : editorState.canvasBg,
-            aspectRatio: initialEditorMode === 'story' ? '9 / 16' : `${selectedAspect.ratio}`,
+            aspectRatio: initialEditorMode === 'story' ? '9 / 16' : (selectedAspect.id === 'original' ? '4 / 5' : `${selectedAspect.ratio}`),
           }}
           className={`relative ${initialEditorMode === 'story' ? 'h-full' : ''} max-h-full max-w-full rounded-md overflow-hidden border border-zinc-800/80 flex items-center justify-center shadow-2xl transition-all duration-200 ${
             isFullscreen ? 'max-w-[92%]' : ''
@@ -5542,7 +5549,17 @@ export default function MediaEditorStudio({
             )}
           </button>
 
-          <div className="w-[88px] flex items-center justify-end">
+          <div className="w-auto min-w-[88px] flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                lockAllEditsInPlace();
+                showToast('All edits locked & fixed ✓');
+              }}
+              className="min-h-[32px] px-3 rounded-full bg-[#10B981] hover:bg-[#059669] active:scale-95 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap"
+            >
+              Done
+            </button>
             <button
               type="button"
               onClick={() => setIsFullscreen((f) => !f)}
@@ -9088,17 +9105,44 @@ export default function MediaEditorStudio({
                 <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (lastExportResult) {
-                        triggerBrowserFileDownload(lastExportResult.downloadUrl, lastExportResult.filename);
-                        showToast('Download started again');
+                    disabled={isDownloadingAgain}
+                    onClick={async () => {
+                      if (!lastExportResult || isDownloadingAgain) return;
+                      setIsDownloadingAgain(true);
+                      try {
+                        const resp = await fetch(lastExportResult.downloadUrl);
+                        const blob = await resp.blob();
+                        const mb = (blob.size / (1024 * 1024)).toFixed(1);
+                        const sizeLabel = blob.size >= 1024 * 1024 ? `${mb} MB` : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+                        const objUrl = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = objUrl;
+                        a.download = lastExportResult.filename || 'SocialIndia_Video.mp4';
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+                        setDownloadToastInfo(`Complete this video · ${sizeLabel}`);
+                        setTimeout(() => setDownloadToastInfo(null), 4000);
+                      } finally {
+                        setIsDownloadingAgain(false);
                       }
                     }}
-                    className="min-h-[44px] px-3 rounded-full bg-[#F1F3FA] dark:bg-[#141821] border border-[#737786]/25 dark:border-[#C8CEE0]/20 hover:brightness-95 active:scale-[0.98] text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                    className="min-h-[44px] px-3 rounded-full bg-[#F1F3FA] dark:bg-[#141821] border border-[#737786]/25 dark:border-[#C8CEE0]/20 hover:brightness-95 active:scale-[0.98] text-xs font-bold flex items-center justify-center gap-1.5 transition-all disabled:opacity-75"
                   >
-                    <Download className="w-4 h-4 text-[#D91B42] dark:text-[#FF4D6D]" />
-                    <span>Download Again</span>
+                    {isDownloadingAgain ? (
+                      <span className="w-4 h-4 rounded-full border-2 border-[#D91B42] border-t-transparent animate-spin inline-block" />
+                    ) : (
+                      <Download className="w-4 h-4 text-[#D91B42] dark:text-[#FF4D6D]" />
+                    )}
+                    <span>{isDownloadingAgain ? 'Saving...' : 'Download Again'}</span>
                   </button>
+                  {downloadToastInfo && (
+                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-3.5 py-1.5 rounded-full bg-zinc-900/95 text-white text-[11px] font-semibold shadow-lg border border-white/15 whitespace-nowrap">
+                      {downloadToastInfo}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
