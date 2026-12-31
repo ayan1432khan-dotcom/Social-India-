@@ -350,16 +350,7 @@ export function StoriesBar({
       e.target.value = '';
       return;
     }
-    if (isImage && file.size > MAX_IMAGE_BYTES) {
-      setError(t.common.photoTooLarge);
-      e.target.value = '';
-      return;
-    }
-    if (isVideo && file.size > MAX_VIDEO_BYTES) {
-      setError(t.composer.videoTooLarge);
-      e.target.value = '';
-      return;
-    }
+    // Unlimited photo & video upload size enabled
     if (previewImage.startsWith('blob:')) {
       URL.revokeObjectURL(previewImage);
     }
@@ -372,6 +363,34 @@ export function StoriesBar({
     setStoryPosterUrl(undefined);
     setIsCreating(true);
     e.target.value = '';
+    if (onOpenProEditor) {
+      onOpenProEditor({
+        source: 'story',
+        mediaUrl: objectUrl,
+        mediaFile: file,
+        mediaType: isVideo ? 'video' : 'image',
+        caption,
+        onApplyEdits: (updated) => {
+          setPreviewImage(updated.mediaUrl);
+          if (updated.mediaFile !== undefined) {
+            setStoryFile(updated.mediaFile);
+          }
+          if (updated.mediaType) {
+            setStoryMediaType(updated.mediaType);
+          }
+          if (updated.mediaEdits !== undefined) {
+            setStoryMediaEdits(updated.mediaEdits);
+          }
+          if (updated.caption !== undefined) {
+            setCaption(updated.caption);
+          }
+          if (updated.posterUrl) {
+            setStoryPosterUrl(updated.posterUrl);
+          }
+          setIsCreating(true);
+        },
+      });
+    }
   };
 
   const handleCreateSubmit = async (e: FormEvent) => {
@@ -1004,12 +1023,21 @@ export function StoriesBar({
 
               <form onSubmit={handleCreateSubmit} className="space-y-4">
                 <div className="relative aspect-[9/16] w-56 max-h-[340px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-[#242429] bg-slate-900 flex items-center justify-center shadow-md">
-                  <img
-                    src={previewImage}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
-                  />
+                  {storyMediaType === 'video' ? (
+                    <video
+                      src={previewImage}
+                      muted
+                      playsInline
+                      className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
+                    />
+                  ) : (
+                    <img
+                      src={previewImage}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
+                    />
+                  )}
                   {storyMediaType === 'video' ? (
                     <video
                       src={previewImage}
@@ -1092,7 +1120,7 @@ export function StoriesBar({
                         type="file"
                         accept={GALLERY_ACCEPT}
                         disabled={isUploading}
-                        onChangeCapture={() => setIsCreating(false)} onChange={handleFileChange}
+                        data-no-studio-editor="true" onChange={handleFileChange}
                         className="sr-only"
                       />
                     </label>
