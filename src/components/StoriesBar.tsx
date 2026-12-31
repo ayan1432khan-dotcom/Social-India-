@@ -1074,7 +1074,6 @@ export function StoriesBar({
                 </label>
               </div>
             </div>
-            </div>
           </div>,
           document.body
         )}
