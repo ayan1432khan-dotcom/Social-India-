@@ -194,6 +194,7 @@ export interface MediaEditorStudioProps {
   onBackHome?: () => void;
   onPublishPost?: (payload: ExportCompletePayload) => void;
   initialEditorMode?: 'post' | 'story';
+  initialEditorMode?: 'post' | 'story';
 }
 
 interface OverlayTransform {
@@ -1237,6 +1238,7 @@ export default function MediaEditorStudio({
   setSkipEditMode: externalSetSkipEditMode,
   onBackHome,
   onPublishPost,
+  initialEditorMode = 'post',
 }: MediaEditorStudioProps) {
   const [initialSession] = useState<ActiveEditorSessionSnapshot | null>(() =>
     initialMedia ? null : loadActiveSessionSync()
