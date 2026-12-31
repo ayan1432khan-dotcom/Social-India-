@@ -4154,11 +4154,23 @@ export default function App() {
         mediaType={studioEditorPayload?.type ?? 'image'}
         initialMode={studioEditorPayload?.mode ?? 'post'}
         initialCaption={studioEditorPayload?.caption ?? ''}
-        onClose={() => setStudioEditorPayload(null)}
+        onClose={() => {
+          setStudioEditorPayload(null);
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.toggle('dark', isDark);
+            document.body.style.backgroundColor = '';
+            document.body.style.color = '';
+          }
+        }}
         onShowToast={showToast}
         onPublish={async (res) => {
           const destTab = studioEditorPayload?.targetTab ?? 'home';
           setStudioEditorPayload(null);
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.toggle('dark', isDark);
+            document.body.style.backgroundColor = '';
+            document.body.style.color = '';
+          }
           try {
             const persisted = await persistMediaAsset(res.file, res.mediaType);
             if (res.destination === 'story') {
