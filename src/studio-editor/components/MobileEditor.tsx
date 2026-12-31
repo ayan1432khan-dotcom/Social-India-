@@ -1708,7 +1708,7 @@ export default function MediaEditorStudio({
 
   const clipTotalDuration = useMemo(() => {
     return editorState.clips.reduce((sum, c) => sum + Math.max(0.5, c.trimEnd - c.trimStart), 0);
-  }, [editorState.clips]);
+  }, [editorState?.clips]);
 
   const effectiveAudioSegments = useMemo(() => {
     if (Array.isArray(editorState.audioSegments)) {
@@ -4798,9 +4798,9 @@ export default function MediaEditorStudio({
     }));
   }, [initialEditorMode]);
 
-  const baseAspect = ASPECT_PRESETS.find((a) => a.id === editorState.aspectId) || ASPECT_PRESETS[0];
+  const baseAspect = (ASPECT_PRESETS || []).find((a) => a.id === editorState?.aspectId) || (ASPECT_PRESETS || [])[0] || { id: 'original', label: 'Original', ratio: 1, width: 1080, height: 1080 };
   const activeRatio =
-    (editorState.aspectId as string) === 'original' && naturalMediaRatio
+    String(editorState?.aspectId || 'original') === 'original' && naturalMediaRatio
       ? naturalMediaRatio
       : baseAspect.ratio;
   const selectedAspect = { ...baseAspect, ratio: activeRatio };
