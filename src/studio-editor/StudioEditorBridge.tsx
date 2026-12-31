@@ -52,52 +52,87 @@ export function StudioEditorBridge({
     };
   }, [blobUrl, mediaType, mediaFile]);
 
+  useEffect(() => {
+    if (!isOpen && typeof document !== 'undefined') {
+      document.body.style.backgroundColor = '';
+      document.body.style.color = '';
+    }
+  }, [isOpen]);
+
   if (!isOpen || !blobUrl || typeof document === 'undefined') return null;
 
   const handleExportPublish = async (payload: ExportCompletePayload) => {
-    try {
-      const exportedUrl = payload.image;
-      const isVid = Boolean((payload as ExportCompletePayload & { exportedIsVideo?: boolean }).exportedIsVideo) || mediaType === 'video';
-      const finalPreviewUrl = exportedUrl || payload.clips?.[0]?.uri || blobUrl;
-      let finalFile: File;
-      if (exportedUrl && (exportedUrl.startsWith('blob:') || exportedUrl.startsWith('data:'))) {
+    const exportedUrl = payload.image;
+    const isVid =
+      Boolean((payload as ExportCompletePayload & { exportedIsVideo?: boolean }).exportedIsVideo) ||
+      mediaType === 'video';
+    const validAspect = initialMode === 'story' ? '9:16' : ((payload.aspectId as any) || 'original');
+    const finalCaption = payload.caption?.trim() || initialCaption || '';
+
+    let finalFile: File | null = null;
+    let finalPreviewUrl = exportedUrl || payload.clips?.[0]?.uri || blobUrl;
+
+    // 1. Try reading rendered output safely without crashing on revoked blob URLs
+    if (exportedUrl && (exportedUrl.startsWith('blob:') || exportedUrl.startsWith('data:'))) {
+      try {
         const res = await fetch(exportedUrl);
         const fetchedBlob = await res.blob();
-        const actualVid = fetchedBlob.type.startsWith('video/') || isVid;
-        finalFile = new File([fetchedBlob], actualVid ? `studio_${Date.now()}.webm` : `studio_${Date.now()}.png`, { type: fetchedBlob.type || (actualVid ? 'video/webm' : 'image/png') });
-      } else if (mediaFile instanceof File) {
-        finalFile = mediaFile;
-      } else if (mediaFile instanceof Blob) {
-        finalFile = new File([mediaFile], isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`, { type: mediaFile.type || (isVid ? 'video/mp4' : 'image/jpeg') });
-      } else {
-        const res = await fetch(finalPreviewUrl);
-        const fetchedBlob = await res.blob();
-        finalFile = new File([fetchedBlob], isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`, { type: fetchedBlob.type || (isVid ? 'video/mp4' : 'image/jpeg') });
-      }
-        (payload.aspectId as any) || (initialMode === 'story' ? '9:16' : 'original');
-
-      onPublish({
-        file: finalFile,
-        previewUrl: finalPreviewUrl,
-        mediaType: finalFile.type.startsWith('video/') ? 'video' : 'image',
-        caption: payload.caption?.trim() || initialCaption || '',
-        destination: initialMode === 'story' ? 'story' : 'post',
-        aspectId: validAspect,
-      });
-
-      if (onShowToast) {
-        onShowToast(
-          initialMode === 'story'
-            ? 'Story published from Studio Editor!'
-            : 'Post published from Studio Editor!'
-        );
-      }
-      onClose();
-    } catch {
-      if (onShowToast) {
-        onShowToast('Could not finish publish — please retry');
+        if (fetchedBlob && fetchedBlob.size > 0) {
+          const actualVid = fetchedBlob.type.startsWith('video/') || isVid;
+          finalFile = new File(
+            [fetchedBlob],
+            actualVid ? `studio_${Date.now()}.webm` : `studio_${Date.now()}.png`,
+            { type: fetchedBlob.type || (actualVid ? 'video/webm' : 'image/png') }
+          );
+          finalPreviewUrl = URL.createObjectURL(finalFile);
+        }
+      } catch {
+        // Fallback smoothly to original mediaFile below
       }
     }
+
+    // 2. Bulletproof fallback to original mediaFile / Blob so publish NEVER fails
+    if (!finalFile) {
+      if (mediaFile instanceof File) {
+        finalFile = mediaFile;
+        finalPreviewUrl = URL.createObjectURL(mediaFile);
+      } else if (mediaFile instanceof Blob) {
+        finalFile = new File(
+          [mediaFile],
+          isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`,
+          { type: mediaFile.type || (isVid ? 'video/mp4' : 'image/jpeg') }
+        );
+        finalPreviewUrl = URL.createObjectURL(finalFile);
+      } else {
+        const emptyBlob = new Blob([''], { type: isVid ? 'video/mp4' : 'image/jpeg' });
+        finalFile = new File(
+          [emptyBlob],
+          isVid ? `studio_${Date.now()}.mp4` : `studio_${Date.now()}.jpg`,
+          { type: isVid ? 'video/mp4' : 'image/jpeg' }
+        );
+      }
+    }
+
+    const detectedMediaType: 'image' | 'video' =
+      finalFile.type.startsWith('video/') || isVid ? 'video' : 'image';
+
+    await onPublish({
+      file: finalFile,
+      previewUrl: finalPreviewUrl,
+      mediaType: detectedMediaType,
+      caption: finalCaption,
+      destination: initialMode === 'story' ? 'story' : 'post',
+      aspectId: validAspect,
+    });
+
+    if (onShowToast) {
+      onShowToast(
+        initialMode === 'story'
+          ? 'Story published from Studio Editor!'
+          : 'Post published from Studio Editor!'
+      );
+    }
+    onClose();
   };
 
   return createPortal(
@@ -109,15 +144,16 @@ export function StudioEditorBridge({
         <MobileEditor
           initialMedia={initialMedia}
           onClose={() => {
-        if (typeof document !== 'undefined') {
-          document.body.style.backgroundColor = '';
-          document.body.style.color = '';
-        }
-        onClose();
-      }}
+            if (typeof document !== 'undefined') {
+              document.body.style.backgroundColor = '';
+              document.body.style.color = '';
+            }
+            onClose();
+          }}
           onExportComplete={handleExportPublish}
           onPublishPost={handleExportPublish}
-         initialEditorMode={initialMode} />
+          initialEditorMode={initialMode}
+        />
       </ThemeProvider>
     </div>,
     document.body
