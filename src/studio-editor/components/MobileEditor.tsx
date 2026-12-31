@@ -9031,12 +9031,12 @@ export default function MediaEditorStudio({
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h2 className="text-base font-bold">
-                  {postPublished ? 'Export Complete' : 'Exporting Media'}
+                  {postPublished ? (initialEditorMode === 'story' ? 'Story Posted!' : 'Post Published!') : (initialEditorMode === 'story' ? 'Posting Story...' : 'Posting Media...')}
                 </h2>
                 <p className="text-[11px] text-[#4A4E5C] dark:text-[#A8B0C2]">
                   {postPublished
-                    ? 'Downloaded to gallery & saved in My Projects'
-                    : 'Saving directly to phone gallery & My Projects'}
+                    ? (initialEditorMode === 'story' ? 'Published to your Story & saved in My Projects' : 'Published to Home Feed & saved in My Projects')
+                    : (initialEditorMode === 'story' ? 'Preparing your Story & saving to My Projects' : 'Preparing your Post & saving to My Projects')}
                 </p>
               </div>
               {!isExporting && (
@@ -9063,7 +9063,7 @@ export default function MediaEditorStudio({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 text-xs font-bold">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span className="truncate">Saved to Gallery & My Projects</span>
+                      <span className="truncate">{initialEditorMode === 'story' ? 'Posted to Story & My Projects' : 'Posted to Home & My Projects'}</span>
                     </div>
                     {lastExportResult?.filename && (
                       <div className="text-[11px] font-mono truncate text-[#1A1C22] dark:text-[#F3F5FA]">
@@ -9105,8 +9105,17 @@ export default function MediaEditorStudio({
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setShowExportModal(false);
+                    if (pendingExportPayload) {
+                      const payloadToSend = pendingExportPayload;
+                      setPendingExportPayload(null);
+                      if (onPublishPost) {
+                        await onPublishPost(payloadToSend);
+                      } else if (onExportComplete) {
+                        await onExportComplete(payloadToSend);
+                      }
+                    }
                     const closeHandler = onClose || onBackHome;
                     if (closeHandler) closeHandler();
                   }}
@@ -9174,7 +9183,7 @@ export default function MediaEditorStudio({
                     }}
                     className="w-full min-h-[40px] mt-1 rounded-full bg-[#F1F3FA] dark:bg-[#141821] border border-[#737786]/25 dark:border-[#C8CEE0]/20 text-[#4A4E5C] dark:text-[#A8B0C2] hover:brightness-95 active:scale-[0.98] text-xs font-semibold transition-all"
                   >
-                    Cancel Export
+                    {initialEditorMode === 'story' ? 'Cancel Story' : 'Cancel Post'}
                   </button>
                 </div>
               </div>

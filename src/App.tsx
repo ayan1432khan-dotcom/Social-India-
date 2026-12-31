@@ -3221,9 +3221,16 @@ export default function App() {
     }
     const objectUrl = URL.createObjectURL(file);
     switchTab('home');
-    setPendingStoryMediaType(isVideo ? 'video' : 'image');
-    setPendingStoryPhoto(objectUrl);
-    setPendingStoryFile(file);
+    setPendingStoryPhoto(null);
+    setPendingStoryFile(null);
+    setStudioEditorPayload({
+      src: objectUrl,
+      file,
+      type: isVideo ? 'video' : 'image',
+      mode: 'story',
+      caption: '',
+      targetTab: 'home',
+    });
     e.target.value = '';
   };
 
