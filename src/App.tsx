@@ -271,8 +271,19 @@ export default function App() {
       setStudioEditorPayload({ src: url, file, type: isVid ? 'video' : 'image', mode: isStory ? 'story' : 'post', targetTab });
       input.value = '';
     };
+    const onCustomOpenEditor = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail;
+      if (detail?.src) {
+        setIsCreatePostModalOpen(false);
+        setStudioEditorPayload(detail);
+      }
+    };
     document.addEventListener('change', onDocChange, true);
-    return () => document.removeEventListener('change', onDocChange, true);
+    window.addEventListener('socialindia:open-studio-editor', onCustomOpenEditor);
+    return () => {
+      document.removeEventListener('change', onDocChange, true);
+      window.removeEventListener('socialindia:open-studio-editor', onCustomOpenEditor);
+    };
   }, [activeTab, studioEditorPayload]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);

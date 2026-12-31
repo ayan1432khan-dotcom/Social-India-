@@ -990,7 +990,7 @@ export function StoriesBar({
           document.body
         )}
 
-      {/* Create Story Modal */}
+      {/* Direct Story Source Picker (Camera or Gallery -> Studio Editor 9:16) */}
       {isCreating &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -999,222 +999,81 @@ export function StoriesBar({
             aria-modal="true"
             aria-label={t.stories.addStoryTitle}
             style={{ zIndex: 9999 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-4"
           >
             <div
               onClick={() => setIsCreating(false)}
               aria-hidden="true"
               className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
-            <div data-story-composer="true" className="relative z-10 w-full max-w-md bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#242429] p-5 shadow-2xl">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-[#E4E6EB]">
+            <div
+              data-story-composer="true"
+              className="relative z-10 w-full max-w-sm bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#242429] p-5 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-[#E4E6EB]">
                   {t.stories.addStoryTitle}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsCreating(false)}
                   aria-label={t.common.close}
-                  className="min-h-[44px] min-w-[44px] rounded-xl text-slate-500 dark:text-[#B0B3B8] hover:bg-slate-100 dark:hover:bg-[#1B1B1F] flex items-center justify-center cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] rounded-xl text-slate-500 dark:text-[#B0B3B8] hover:bg-slate-100 dark:hover:bg-[#1B1B1F] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateSubmit} className="space-y-4">
-                <div className="relative aspect-[9/16] w-56 max-h-[340px] mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-[#242429] bg-slate-900 flex items-center justify-center shadow-md">
-                  {storyMediaType === 'video' ? (
-                    <video
-                      src={previewImage}
-                      muted
-                      playsInline
-                      className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
-                    />
-                  ) : (
-                    <img
-                      src={previewImage}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl opacity-55 pointer-events-none"
-                    />
-                  )}
-                  {storyMediaType === 'video' ? (
-                    <video
-                      src={previewImage}
-                      controls
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="relative z-10 w-full h-full object-contain"
-                    />
-                  ) : (
-                    <img
-                      src={previewImage}
-                      alt={t.stories.previewAlt}
-                      className="relative z-10 w-full h-full object-contain"
-                    />
-                  )}
-                  <div className="absolute z-20 bottom-3 right-3 left-3 flex items-center justify-center gap-2 flex-wrap">
-                    {onOpenCameraForStory && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsCreating(false);
-                          onOpenCameraForStory();
-                        }}
-                        className="min-h-[40px] px-3 py-2 rounded-xl btn-royal-glow text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Camera className="w-3.5 h-3.5" />
-                        <span>{t.common.camera}</span>
-                      </button>
-                    )}
-                    {onOpenProEditor && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenProEditor({
-                            source: 'story',
-                            mediaUrl: previewImage,
-                            mediaFile: storyFile,
-                            mediaType: storyMediaType,
-                            caption,
-                            mediaEdits: storyMediaEdits,
-                            onApplyEdits: (updated) => {
-                              if (
-                                previewImage.startsWith('blob:') &&
-                                updated.mediaUrl !== previewImage
-                              ) {
-                                URL.revokeObjectURL(previewImage);
-                              }
-                              setPreviewImage(updated.mediaUrl);
-                              if (updated.mediaFile !== undefined) {
-                                setStoryFile(updated.mediaFile);
-                              }
-                              if (updated.mediaType) {
-                                setStoryMediaType(updated.mediaType);
-                              }
-                              if (updated.mediaEdits !== undefined) {
-                                setStoryMediaEdits(updated.mediaEdits);
-                              }
-                              if (updated.caption !== undefined) {
-                                setCaption(updated.caption);
-                              }
-                              if (updated.posterUrl) {
-                                setStoryPosterUrl(updated.posterUrl);
-                              }
-                            },
-                          })
-                        }
-                        className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <SlidersHorizontal className="w-3.5 h-3.5 text-[#FF9933]" />
-                        <span>{t.common.edit}</span>
-                      </button>
-                    )}
-                    <label className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/95 dark:bg-[#111113]/95 text-slate-900 dark:text-[#E4E6EB] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer">
-                      <ImagePlus className="w-4 h-4 text-[#1877F2]" />
-                      <span>{t.common.gallery}</span>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept={GALLERY_ACCEPT}
-                        disabled={isUploading}
-                        data-no-studio-editor="true" onChange={handleFileChange}
-                        className="sr-only"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="storyCaption"
-                    className="block text-xs font-semibold text-slate-700 dark:text-[#B0B3B8] mb-1.5"
-                  >
-                    {t.stories.captionLabel}
-                  </label>
-                  <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#1B1B1F] border border-slate-200 dark:border-[#242429] rounded-xl px-2.5 focus-within:ring-2 focus-within:ring-[#1877F2]/30 focus-within:border-[#1877F2]">
-                    <input
-                      ref={captionInputRef}
-                      id="storyCaption"
-                      type="text"
-                      value={caption}
-                      disabled={isUploading}
-                      onChange={(e) => {
-                        setCaption(e.target.value);
-                        if (error) setError(null);
-                      }}
-                      placeholder={t.stories.captionPlaceholder}
-                      className="flex-1 min-w-0 min-h-[44px] px-1.5 py-2 bg-transparent text-sm text-slate-900 dark:text-[#E4E6EB] focus:outline-none"
-                    />
-                    <EmojiGifPicker
-                      placement="top"
-                      align="right"
-                      compactButton
-                      targetInputRef={captionInputRef}
-                      onSelectEmoji={(emoji) =>
-                        insertTextAtCursor(
-                          captionInputRef.current,
-                          caption,
-                          emoji,
-                          (next) => {
-                            setCaption(next);
-                            if (error) setError(null);
-                          }
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-
-                {isUploading && (
-                  <div className="space-y-1.5" role="status" aria-live="polite">
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#1877F2] dark:text-[#60A5FA] tabular-nums">
-                      <span className="flex items-center gap-1.5">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>{t.composer.uploadingStatus(uploadProgress)}</span>
-                      </span>
-                      <span>{uploadProgress}%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#1B1B1F] overflow-hidden">
-                      <div
-                        className="h-full bg-[#1877F2] transition-all duration-150"
-                        style={{ width: `${uploadProgress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {error && (
-                  <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-3">
+                {onOpenCameraForStory && (
                   <button
                     type="button"
-                    disabled={isUploading}
-                    onClick={() => setIsCreating(false)}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1B1B1F] disabled:opacity-50 text-slate-700 dark:text-[#E4E6EB] text-sm font-semibold cursor-pointer"
+                    onClick={() => {
+                      setIsCreating(false);
+                      onOpenCameraForStory();
+                    }}
+                    className="min-h-[88px] p-4 rounded-2xl btn-royal-glow flex flex-col items-center justify-center gap-2 text-sm font-bold cursor-pointer active:scale-95 transition-transform"
                   >
-                    {t.common.cancel}
+                    <Camera className="w-6 h-6" />
+                    <span>{t.common.camera}</span>
                   </button>
-                  <button
-                    type="submit"
-                    disabled={isUploading}
-                    className="min-h-[44px] px-5 py-2 rounded-xl btn-royal-glow bg-[#1877F2] disabled:opacity-60 text-white text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {isUploading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>
-                      {isUploading
-                        ? t.composer.uploadingStatus(uploadProgress)
-                        : t.stories.shareStoryBtn}
-                    </span>
-                  </button>
-                </div>
-              </form>
+                )}
+
+                <label
+                  onClick={() => window.setTimeout(() => setIsCreating(false), 150)}
+                  className="min-h-[88px] p-4 rounded-2xl bg-slate-100 dark:bg-[#1B1B1F] hover:bg-slate-200 dark:hover:bg-[#26262C] border border-slate-200 dark:border-[#2E2E36] text-slate-900 dark:text-[#E4E6EB] flex flex-col items-center justify-center gap-2 text-sm font-bold cursor-pointer active:scale-95 transition-transform"
+                >
+                  <ImagePlus className="w-6 h-6 text-[#1877F2]" />
+                  <span>{t.common.gallery}</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={GALLERY_ACCEPT}
+                    onChange={(e) => {
+                      setIsCreating(false);
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const isVid = isSupportedVideoFile(f);
+                      const url = URL.createObjectURL(f);
+                      window.dispatchEvent(
+                        new CustomEvent('socialindia:open-studio-editor', {
+                          detail: {
+                            src: url,
+                            file: f,
+                            type: isVid ? 'video' : 'image',
+                            mode: 'story',
+                            caption: '',
+                            targetTab: 'home',
+                          },
+                        })
+                      );
+                      e.target.value = '';
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
             </div>
           </div>,
           document.body
