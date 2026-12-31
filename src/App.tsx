@@ -265,7 +265,7 @@ export default function App() {
       if (!isImg && !isVid) return;
       e.stopImmediatePropagation();
       const url = URL.createObjectURL(file);
-      const isStory = input.id === 'storyPhotoInput' || Boolean(input.closest('[data-story-composer]')) || Boolean(input.closest('[aria-label*="Story" i], [aria-label*="स्टोरी"]'));
+      const isStory = (input.id === 'storyPhotoInput' || input.id === 'storiesBarGalleryInput') || Boolean(input.closest('[data-story-composer]')) || Boolean(input.closest('[aria-label*="Story" i], [aria-label*="स्टोरी"]'));
       const targetTab = input.id === 'reelVideoInput' || activeTab === 'reels' ? 'reels' : 'home';
       setIsCreatePostModalOpen(false);
       setStudioEditorPayload({ src: url, file, type: isVid ? 'video' : 'image', mode: isStory ? 'story' : 'post', targetTab });
