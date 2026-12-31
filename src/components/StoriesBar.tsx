@@ -1040,7 +1040,6 @@ export function StoriesBar({
                 )}
 
                 <label
-                  onClick={() => window.setTimeout(() => setIsCreating(false), 150)}
                   className="min-h-[88px] p-4 rounded-2xl bg-slate-100 dark:bg-[#1B1B1F] hover:bg-slate-200 dark:hover:bg-[#26262C] border border-slate-200 dark:border-[#2E2E36] text-slate-900 dark:text-[#E4E6EB] flex flex-col items-center justify-center gap-2 text-sm font-bold cursor-pointer active:scale-95 transition-transform"
                 >
                   <ImagePlus className="w-6 h-6 text-[#1877F2]" />
