@@ -4189,8 +4189,14 @@ export default function App() {
             document.body.style.color = '';
           }
           try {
-            const persisted = await persistMediaAsset(res.file, res.mediaType);
-            const finalMediaUrl = (res.previewUrl && (res.previewUrl.startsWith("data:") || res.previewUrl.startsWith("blob:"))) ? res.previewUrl : persisted.url;
+            const hasRealBytes = res.file && res.file.size > 0;
+            const persisted = hasRealBytes
+              ? await persistMediaAsset(res.file, res.mediaType)
+              : { url: res.previewUrl, localMediaId: '', posterUrl: undefined, mimeType: res.mediaType === 'video' ? 'video/mp4' : 'image/jpeg', size: 0, mediaType: res.mediaType };
+            const finalMediaUrl =
+              persisted.url && !persisted.url.startsWith('blob:')
+                ? persisted.url
+                : res.previewUrl || persisted.url;
             if (res.destination === 'story') {
               setPendingStoryPhoto(null);
               setPendingStoryFile(null);

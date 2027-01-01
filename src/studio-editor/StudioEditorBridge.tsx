@@ -38,7 +38,7 @@ export function StudioEditorBridge({
     if (mediaFile) {
       const url = URL.createObjectURL(mediaFile);
       setBlobUrl(url);
-      return () => URL.revokeObjectURL(url);
+      return () => {};
     }
     setBlobUrl(null);
   }, [isOpen, mediaSrc, mediaFile]);
@@ -62,7 +62,7 @@ export function StudioEditorBridge({
   if (!isOpen || !blobUrl || typeof document === 'undefined') return null;
 
   const handleExportPublish = async (payload: ExportCompletePayload) => {
-    const exportedUrl = payload.image;
+    const exportedUrl = payload.image || payload.clips?.[0]?.src || blobUrl;
     const isVid =
       Boolean((payload as ExportCompletePayload & { exportedIsVideo?: boolean }).exportedIsVideo) ||
       mediaType === 'video';
@@ -119,9 +119,16 @@ export function StudioEditorBridge({
     const detectedMediaType: 'image' | 'video' =
       finalFile.type.startsWith('video/') || isVid ? 'video' : 'image';
 
+    const safePreviewUrl =
+      finalFile && finalFile.size > 0
+        ? finalPreviewUrl
+        : exportedUrl && exportedUrl.length > 0
+        ? exportedUrl
+        : blobUrl;
+
     await onPublish({
       file: finalFile,
-      previewUrl: finalPreviewUrl,
+      previewUrl: safePreviewUrl,
       mediaType: detectedMediaType,
       caption: finalCaption,
       destination: initialMode === 'story' ? 'story' : 'post',

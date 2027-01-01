@@ -610,6 +610,12 @@ export async function persistMediaAsset(
   }
 
   if (localId) {
+    if (file instanceof Blob && file.size > 0) {
+      try {
+        const aliveObjUrl = URL.createObjectURL(file);
+        sessionUrlCache.set(localId, { objectUrl: aliveObjUrl, posterDataUrl: posterUrl });
+      } catch {}
+    }
     onProgress?.(100);
     return {
       url: `idb://${localId}`,
