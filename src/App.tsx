@@ -460,7 +460,7 @@ export default function App() {
         if (
           Array.isArray(idbMap[STORAGE_KEYS.POSTS]) &&
           postsRef.current === snap.posts &&
-          !studioEditorPayload
+          !isIdbHydrated
         ) {
           setPosts((current) => {
             if (current.length > snap.posts.length) return current;
@@ -4192,34 +4192,18 @@ export default function App() {
             document.body.style.backgroundColor = '';
             document.body.style.color = '';
           }
-          try {
-            const hasRealBytes = res.file && res.file.size > 0;
-            const persisted = hasRealBytes
-              ? await persistMediaAsset(res.file, res.mediaType)
-              : { url: res.previewUrl, localMediaId: '', posterUrl: undefined, mimeType: res.mediaType === 'video' ? 'video/mp4' : 'image/jpeg', size: 0, mediaType: res.mediaType };
-            const finalMediaUrl =
-              persisted.url && !persisted.url.startsWith('blob:')
-                ? persisted.url
-                : res.previewUrl || persisted.url;
-            if (res.destination === 'story') {
-              setPendingStoryPhoto(null);
-              setPendingStoryFile(null);
-              handleAddStory(res.caption || 'My Story', persisted.url || finalMediaUrl, res.mediaType, res.mediaEdits, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl || (res.mediaType === "image" ? finalMediaUrl : undefined) });
-              switchTab('home');
-            } else {
-              handleCreatePost(res.caption || '', persisted.url || finalMediaUrl, res.mediaType, undefined, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
-              switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
-            }
-          } catch {
-            if (res.destination === 'story') {
-              setPendingStoryPhoto(null);
-              setPendingStoryFile(null);
-              handleAddStory(res.caption || 'My Story', res.previewUrl, res.mediaType, res.mediaEdits);
-              switchTab('home');
-            } else {
-              handleCreatePost(res.caption || '', res.previewUrl, res.mediaType, undefined, { mediaEdits: res.mediaEdits });
-              switchTab('home');
-            }
+          const immediateUrl = res.previewUrl;
+          if (res.destination === 'story') {
+            setPendingStoryPhoto(null);
+            setPendingStoryFile(null);
+            handleAddStory(res.caption || 'My Story', immediateUrl, res.mediaType, res.mediaEdits, { posterUrl: res.mediaType === 'image' ? immediateUrl : undefined });
+            switchTab('home');
+          } else {
+            handleCreatePost(res.caption || '', immediateUrl, res.mediaType, undefined, { mediaEdits: res.mediaEdits });
+            switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
+          }
+          if (res.file && res.file.size > 0) {
+            void persistMediaAsset(res.file, res.mediaType).catch(() => {});
           }
         }}
       />
