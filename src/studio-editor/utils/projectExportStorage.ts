@@ -3795,7 +3795,10 @@ export async function renderAndDownloadStudioExport(options: {
               await Promise.all(
                 resolvedSegments.map(async (seg) => {
                   const segStart = Math.max(0, seg.startTime || 0);
-                  const segEnd = Math.min(exportDuration, Math.max(segStart + 0.2, seg.endTime || exportDuration));
+                  const rawEnd = seg.endTime || exportDuration;
+                  const segEnd = resolvedSegments.length === 1
+                    ? exportDuration
+                    : Math.min(exportDuration, Math.max(segStart + 0.2, rawEnd));
                   if (segEnd <= segStart) return;
 
                   const url = seg.track.objectUrl || seg.track.audioUrl || seg.track.previewUrl;

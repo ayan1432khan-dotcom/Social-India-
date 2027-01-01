@@ -586,7 +586,7 @@ function FeedVideoPlayerImpl({
         </div>
       )}
 
-      {!showNativeControls && (
+      {!showNativeControls && showCenterControl && (
         <div
           onClick={(e) => e.stopPropagation()}
           className="absolute bottom-0 inset-x-0 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-5 pb-2.5 px-3 flex items-center gap-2.5"
