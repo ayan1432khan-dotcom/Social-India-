@@ -47,7 +47,7 @@ class StudioAudioEngine {
     if (!trackId || volume <= 0.01) return;
 
     const sessionId = ++this.activeSessionId;
-    let playUrl = customUrl && customUrl.startsWith('http') ? customUrl : customUrl;
+    let playUrl = customUrl && customUrl.startsWith("http") && !customUrl.includes("apple.com{") && customUrl !== "https://apple.com" ? customUrl : undefined;
     if (!playUrl && trackTitle) {
       playUrl = (await this.resolveSongPreviewUrl(trackTitle)) || undefined;
     }
