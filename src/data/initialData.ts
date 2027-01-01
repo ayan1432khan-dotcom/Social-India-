@@ -1225,22 +1225,11 @@ export function loadStoredSessions(city?: string): ActiveSession[] {
   }
 }
 
-function recoverStoredMediaUrl(
-  url: unknown,
-  localMediaId?: unknown
-): string | null {
-  const cleanId =
-    typeof localMediaId === 'string' && localMediaId.trim()
-      ? localMediaId.trim()
-      : undefined;
-  if (typeof url === 'string' && url.trim()) {
-    const trimmed = url.trim();
-    if (trimmed.startsWith('blob:')) {
-      return cleanId ? `idb://${cleanId}` : null;
-    }
-    return trimmed;
-  }
-  return cleanId ? `idb://${cleanId}` : null;
+function recoverStoredMediaUrl(rawUrl: unknown, localMediaId?: string): string | null {
+  if (localMediaId) return `idb://${localMediaId}`;
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
+  const trimmed = rawUrl.trim();
+  return trimmed;
 }
 
 export function normalizeStoredUser(parsed: unknown): User | null {

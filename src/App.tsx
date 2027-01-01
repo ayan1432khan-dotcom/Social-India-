@@ -459,9 +459,13 @@ export default function App() {
         }
         if (
           Array.isArray(idbMap[STORAGE_KEYS.POSTS]) &&
-          postsRef.current === snap.posts
+          postsRef.current === snap.posts &&
+          !studioEditorPayload
         ) {
-          setPosts(normalizeStoredPosts(idbMap[STORAGE_KEYS.POSTS]));
+          setPosts((current) => {
+            if (current.length > snap.posts.length) return current;
+            return normalizeStoredPosts(idbMap[STORAGE_KEYS.POSTS]);
+          });
         }
         if (
           Array.isArray(idbMap[STORAGE_KEYS.REELS]) &&
