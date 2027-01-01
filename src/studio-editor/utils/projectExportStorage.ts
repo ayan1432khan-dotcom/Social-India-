@@ -4137,7 +4137,11 @@ export async function renderAndDownloadStudioExport(options: {
             : rawBlob;
           const fileExt = mimeType.includes('mp4') ? 'mp4' : 'webm';
           const filename = `SocialIndia_Studio_${stamp}.${fileExt}`;
-          const downloadUrl = URL.createObjectURL(finalBlob);
+          const fallbackClipSrc = state.clips?.[0]?.src || '';
+          const downloadUrl =
+            finalBlob && finalBlob.size > 1024
+              ? URL.createObjectURL(finalBlob)
+              : fallbackClipSrc || URL.createObjectURL(finalBlob);
           onProgress(99, 'Downloading to phone gallery...');
           // triggerBrowserFileDownload(downloadUrl, filename);
           onProgress(100, 'Saved to Gallery & My Projects!');

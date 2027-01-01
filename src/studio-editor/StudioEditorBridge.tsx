@@ -77,7 +77,7 @@ export function StudioEditorBridge({
       try {
         const res = await fetch(exportedUrl);
         const fetchedBlob = await res.blob();
-        if (fetchedBlob && fetchedBlob.size > 0) {
+        if (fetchedBlob && fetchedBlob.size > 1024) {
           const actualVid = fetchedBlob.type.startsWith('video/') || isVid;
           finalFile = new File(
             [fetchedBlob],
@@ -120,11 +120,9 @@ export function StudioEditorBridge({
       finalFile.type.startsWith('video/') || isVid ? 'video' : 'image';
 
     const safePreviewUrl =
-      finalFile && finalFile.size > 0
+      finalFile && finalFile.size > 1024
         ? finalPreviewUrl
-        : exportedUrl && exportedUrl.length > 0
-        ? exportedUrl
-        : blobUrl;
+        : blobUrl || exportedUrl;
 
     await onPublish({
       file: finalFile,
