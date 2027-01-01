@@ -13,8 +13,8 @@ class StudioAudioEngine {
     if (this.previewCache.has(clean)) return this.previewCache.get(clean)!;
 
     const endpoints = [
-      `https://apple.com{encodeURIComponent(clean)}&country=IN&media=music&entity=song&limit=5`,
-      `https://apple.com{encodeURIComponent(clean)}&media=music&entity=song&limit=5`,
+      "https://itunes.apple.com" + encodeURIComponent(clean) + "&country=IN&media=music&entity=song&limit=5",
+      "https://itunes.apple.com" + encodeURIComponent(clean) + "&media=music&entity=song&limit=5",
     ];
 
     for (const endpoint of endpoints) {
