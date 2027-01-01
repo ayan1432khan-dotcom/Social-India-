@@ -1,26 +1,37 @@
-// Real audio preview engine with iTunes Search API lookup & Web Audio fallback
+// Real audio preview engine with iTunes Search API lookup
 class StudioAudioEngine {
   private htmlAudio: HTMLAudioElement | null = null;
   private previewCache: Map<string, string> = new Map();
   private activeSessionId = 0;
 
   private async resolveSongPreviewUrl(query: string): Promise<string | null> {
-    const clean = query.replace(/\(From.*?\)/gi, '').replace(/SHORT|FULL|SONG/gi, '').trim();
+    const clean = query
+      .replace(/\(From.*?\)/gi, '')
+      .replace(/SHORT|FULL|SONG|OFFICIAL|VIDEO|AUDIO/gi, '')
+      .trim();
     if (!clean) return null;
     if (this.previewCache.has(clean)) return this.previewCache.get(clean)!;
-    try {
-      const res = await fetch(
-        `https://apple.com{encodeURIComponent(clean)}&media=music&entity=song&limit=1`
-      );
-      if (!res.ok) return null;
-      const data = await res.json();
-      const url: string | undefined = data?.results?.[0]?.previewUrl;
-      if (url) {
-        this.previewCache.set(clean, url);
-        return url;
+
+    const endpoints = [
+      `https://apple.com{encodeURIComponent(clean)}&country=IN&media=music&entity=song&limit=3`,
+      `https://apple.com{encodeURIComponent(clean)}&media=music&entity=song&limit=3`,
+    ];
+
+    for (const endpoint of endpoints) {
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const hit = Array.isArray(data?.results)
+          ? data.results.find((r: { previewUrl?: string }) => typeof r?.previewUrl === 'string' && r.previewUrl.startsWith('http'))
+          : null;
+        if (hit?.previewUrl) {
+          this.previewCache.set(clean, hit.previewUrl);
+          return hit.previewUrl;
+        }
+      } catch {
+        // Try next endpoint
       }
-    } catch {
-      // Ignore network errors
     }
     return null;
   }
@@ -36,14 +47,15 @@ class StudioAudioEngine {
     if (!trackId || volume <= 0.01) return;
 
     const sessionId = ++this.activeSessionId;
-    let playUrl = customUrl;
+    let playUrl = customUrl && customUrl.startsWith('http') ? customUrl : customUrl;
     if (!playUrl && trackTitle) {
       playUrl = (await this.resolveSongPreviewUrl(trackTitle)) || undefined;
     }
     if (sessionId !== this.activeSessionId || !playUrl) return;
 
-    const audio = new Audio(playUrl);
-    audio.crossOrigin = 'anonymous';
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = playUrl;
     audio.volume = Math.max(0, Math.min(1, volume));
     audio.loop = true;
     this.htmlAudio = audio;
@@ -63,7 +75,17 @@ class StudioAudioEngine {
         { once: true }
       );
     }
-    audio.play().catch(() => {});
+
+    audio.play().catch(async () => {
+      // If cached/custom URL failed to play, re-resolve by trackTitle as fallback
+      if (trackTitle && sessionId === this.activeSessionId) {
+        const fallbackUrl = await this.resolveSongPreviewUrl(trackTitle);
+        if (fallbackUrl && fallbackUrl !== playUrl && sessionId === this.activeSessionId) {
+          audio.src = fallbackUrl;
+          audio.play().catch(() => {});
+        }
+      }
+    });
   }
 
   public setVolume(volume: number) {
