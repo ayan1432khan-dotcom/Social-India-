@@ -31,6 +31,7 @@ export function StudioEditorBridge({
 
   useEffect(() => {
     if (!isOpen) return;
+    window.dispatchEvent(new Event('socialindia:pause-all-media'));
     if (mediaSrc) {
       setBlobUrl(mediaSrc);
       return;

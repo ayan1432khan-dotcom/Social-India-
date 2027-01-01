@@ -2837,6 +2837,7 @@ export default function App() {
   };
 
   const switchTab = (tab: TabId) => {
+    window.dispatchEvent(new Event('socialindia:pause-all-media'));
     if (!viewingProfileUser && !isFollowPeopleOpen && activeTabRef.current === tab) {
       if (window.scrollY > 12) {
         triggerTabHaptic();

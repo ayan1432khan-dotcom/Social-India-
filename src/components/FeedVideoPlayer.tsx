@@ -46,6 +46,21 @@ function FeedVideoPlayerImpl({
   const [useFallbackNetworkSrc, setUseFallbackNetworkSrc] = useState(false);
   const [retrySeed, setRetrySeed] = useState(0);
   const [naturalAspect, setNaturalAspect] = useState<number | null>(null);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+
+  useEffect(() => {
+    const handleGlobalPause = () => {
+      isPausedByUserRef.current = true;
+      setIsPausedByUser(true);
+      setIsPlaying(false);
+      videoRef.current?.pause();
+      blurVideoRef.current?.pause();
+      musicAudioRef.current?.pause();
+    };
+    window.addEventListener('socialindia:pause-all-media', handleGlobalPause);
+    return () => window.removeEventListener('socialindia:pause-all-media', handleGlobalPause);
+  }, []);
 
   const isMutedRef = useRef(true);
   const isPausedByUserRef = useRef(false);
@@ -169,7 +184,6 @@ function FeedVideoPlayerImpl({
           el.pause();
           blurVideoRef.current?.pause();
           musicAudioRef.current?.pause();
-          setIsPausedByUser(false);
         }
       },
       { threshold: [0, 0.3, 0.6, 0.9] }
@@ -209,6 +223,7 @@ function FeedVideoPlayerImpl({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      isPausedByUserRef.current = false;
       setIsPausedByUser(false);
       video.playbackRate = playbackRate;
       video.muted = isMuted || originalMuted;
@@ -223,6 +238,7 @@ function FeedVideoPlayerImpl({
         musicAudioRef.current.play().catch(() => {});
       }
     } else {
+      isPausedByUserRef.current = true;
       setIsPausedByUser(true);
       video.pause();
       blurVideoRef.current?.pause();
@@ -481,6 +497,29 @@ function FeedVideoPlayerImpl({
     </>
   );
 
+  const formatVideoClock = (sec: number) => {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onTime = () => setCurrentTimeSec(v.currentTime || 0);
+    const onMeta = () => setDurationSec(Number.isFinite(v.duration) ? v.duration : 0);
+    v.addEventListener('timeupdate', onTime);
+    v.addEventListener('loadedmetadata', onMeta);
+    v.addEventListener('durationchange', onMeta);
+    return () => {
+      v.removeEventListener('timeupdate', onTime);
+      v.removeEventListener('loadedmetadata', onMeta);
+      v.removeEventListener('durationchange', onMeta);
+    };
+  }, [activeSrc]);
+
   return (
     <div
       ref={containerRef}
@@ -548,13 +587,41 @@ function FeedVideoPlayerImpl({
       )}
 
       {!showNativeControls && (
-        <div className="absolute bottom-3 right-3 z-10 flex items-center">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute bottom-0 inset-x-0 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-5 pb-2.5 px-3 flex items-center gap-2.5"
+        >
+          <span className="text-[11px] font-mono font-semibold text-white/95 tabular-nums shrink-0">
+            {formatVideoClock(currentTimeSec)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={durationSec > 0 ? durationSec : 100}
+            step={0.05}
+            value={durationSec > 0 ? Math.min(currentTimeSec, durationSec) : 0}
+            aria-label="Seek video"
+            onChange={(e) => {
+              const nextTime = Number(e.target.value);
+              setCurrentTimeSec(nextTime);
+              if (videoRef.current && Number.isFinite(nextTime)) {
+                videoRef.current.currentTime = nextTime;
+              }
+              if (blurVideoRef.current && Number.isFinite(nextTime)) {
+                blurVideoRef.current.currentTime = nextTime;
+              }
+            }}
+            className="flex-1 h-1.5 bg-white/30 rounded-full appearance-none cursor-pointer accent-[#FF4D6D]"
+          />
+          <span className="text-[11px] font-mono font-semibold text-white/85 tabular-nums shrink-0">
+            {formatVideoClock(durationSec)}
+          </span>
           <button
             type="button"
             onClick={handleToggleMute}
             aria-label={isMuted ? t.postCard.unmuteVideoAria : t.postCard.muteVideoAria}
             aria-pressed={!isMuted}
-            className="w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center shadow-md backdrop-blur-xs transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/20 flex items-center justify-center shadow-md backdrop-blur-xs transition-colors cursor-pointer shrink-0"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4" />
