@@ -1889,7 +1889,11 @@ export default function App() {
       saved: false,
       comments: [],
     };
-    setPosts((prev) => [newPost, ...prev]);
+    setPosts((prev) => {
+      const updated = [newPost, ...prev];
+      postsRef.current = updated;
+      return updated;
+    });
     if (mediaType === 'video' && safeUrl) {
       pushNotification(
         t.feed.reelPublishedNotif,
@@ -4200,7 +4204,8 @@ export default function App() {
             switchTab('home');
           } else {
             handleCreatePost(res.caption || '', immediateUrl, res.mediaType, undefined, { mediaEdits: res.mediaEdits });
-            switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
+            const targetNextTab = res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home';
+            if (activeTabRef.current !== targetNextTab) switchTab(targetNextTab);
           }
           if (res.file && res.file.size > 0) {
             void persistMediaAsset(res.file, res.mediaType).catch(() => {});
