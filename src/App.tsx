@@ -1856,7 +1856,7 @@ export default function App() {
       rawUrl && rawUrl.startsWith('blob:')
         ? mediaMeta?.localMediaId
           ? `idb://${mediaMeta.localMediaId}`
-          : null
+          : rawUrl
         : rawUrl;
     const newPost: Post = {
       id: Date.now(),
@@ -4194,10 +4194,10 @@ export default function App() {
             if (res.destination === 'story') {
               setPendingStoryPhoto(null);
               setPendingStoryFile(null);
-              handleAddStory(res.caption || 'My Story', finalMediaUrl, res.mediaType, res.mediaEdits, { posterUrl: persisted.posterUrl || (res.mediaType === "image" ? finalMediaUrl : undefined) });
+              handleAddStory(res.caption || 'My Story', persisted.url || finalMediaUrl, res.mediaType, res.mediaEdits, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl || (res.mediaType === "image" ? finalMediaUrl : undefined) });
               switchTab('home');
             } else {
-              handleCreatePost(res.caption || '', finalMediaUrl, res.mediaType, undefined, { posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
+              handleCreatePost(res.caption || '', persisted.url || finalMediaUrl, res.mediaType, undefined, { localMediaId: persisted.localMediaId, posterUrl: persisted.posterUrl, mediaEdits: res.mediaEdits });
               switchTab(res.mediaType === 'video' && destTab === 'reels' ? 'reels' : 'home');
             }
           } catch {

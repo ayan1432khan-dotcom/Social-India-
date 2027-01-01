@@ -104,6 +104,9 @@ export function StudioEditorBridge({
         );
         finalPreviewUrl = URL.createObjectURL(finalFile);
       } else {
+        if (blobUrl) {
+          finalPreviewUrl = blobUrl;
+        }
         const emptyBlob = new Blob([''], { type: isVid ? 'video/mp4' : 'image/jpeg' });
         finalFile = new File(
           [emptyBlob],
