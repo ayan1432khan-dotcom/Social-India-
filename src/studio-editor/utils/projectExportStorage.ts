@@ -3710,6 +3710,27 @@ export async function renderAndDownloadStudioExport(options: {
       let audioCtx: AudioContext | null = null;
 
       try {
+        // Attach offscreen video elements to DOM during export so mobile GPU decoder paints real frames (prevents black video screen)
+        if (typeof document !== 'undefined' && document.body) {
+          videosByClipId.forEach((vid) => {
+            try {
+              if (!vid.isConnected) {
+                vid.style.position = 'fixed';
+                vid.style.left = '0px';
+                vid.style.top = '0px';
+                vid.style.width = '2px';
+                vid.style.height = '2px';
+                vid.style.opacity = '0.001';
+                vid.style.pointerEvents = 'none';
+                vid.style.zIndex = '-1';
+                document.body.appendChild(vid);
+                cleanupCallbacks.push(() => {
+                  try { vid.remove(); } catch {}
+                });
+              }
+            } catch {}
+          });
+        }
         onProgress(12, `Exporting 0:00 / ${formatClockMMSS(exportDuration)}...`);
 
         // 1. Setup Web Audio API Mixer -> MediaStreamDestination

@@ -219,14 +219,20 @@ export function StoriesBar({
 
   useEffect(() => {
     if (externalStoryPhoto) {
-      setPreviewImage(externalStoryPhoto);
-      setStoryFile(externalStoryFile ?? null);
-      setStoryMediaType(externalStoryMediaType);
-      setStoryMediaEdits(undefined);
-      setStoryPosterUrl(undefined);
-      setError(null);
-      setIsCreating(true);
+      setIsCreating(false);
       onClearExternalStoryPhoto?.();
+      window.dispatchEvent(
+        new CustomEvent('socialindia:open-studio-editor', {
+          detail: {
+            src: externalStoryPhoto,
+            file: externalStoryFile ?? null,
+            type: externalStoryMediaType === 'video' ? 'video' : 'image',
+            mode: 'story',
+            caption: '',
+            targetTab: 'home',
+          },
+        })
+      );
     }
   }, [
     externalStoryPhoto,
