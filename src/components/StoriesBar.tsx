@@ -259,17 +259,20 @@ export function StoriesBar({
     elapsedMsRef.current = 0;
     setStoryProgress(0);
     setStoryElapsedSec(0);
+    const isPhotoOrig =
+      Boolean((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.isPhotoStory) ||
+      activeStory?.mediaType === 'image';
+    const maxAllowedSec = isPhotoOrig ? 35 : 300;
     const savedDurSec = Number((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.durationSec || 0);
     if (savedDurSec > 0) {
-      setActiveStoryDurationMs(savedDurSec * 1000);
+      setActiveStoryDurationMs(Math.min(maxAllowedSec, savedDurSec) * 1000);
     } else {
-      const isPhotoOrig = Boolean((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.isPhotoStory) || activeStory?.mediaType === 'image';
-      setActiveStoryDurationMs(isPhotoOrig ? 15000 : 30000);
+      setActiveStoryDurationMs(isPhotoOrig ? 35000 : 300000);
     }
     if (activeStory && !activeStory.viewed) {
       onMarkViewed(activeStory.id);
     }
-  }, [activeStory?.id, onMarkViewed]);
+  }, [activeStory?.id]);
 
   // 5-second segmented progress bar auto-advance with press-and-hold pause support
   useEffect(() => {
@@ -816,12 +819,14 @@ export function StoriesBar({
                             }
                             onLoadedMetadata={(e) => {
                               const v = e.currentTarget;
+                              const isPhotoOrig = Boolean((edits as Record<string, unknown> | undefined)?.isPhotoStory);
+                              const maxAllowedSec = isPhotoOrig ? 35 : 300;
                               const savedDurSec = Number((edits as Record<string, unknown> | undefined)?.durationSec || 0);
                               if (savedDurSec > 0) {
-                                setActiveStoryDurationMs(savedDurSec * 1000);
+                                setActiveStoryDurationMs(Math.min(maxAllowedSec, savedDurSec) * 1000);
                               } else if (Number.isFinite(v.duration) && v.duration > 0.5) {
                                 const realDurMs = Math.round((v.duration / (edits?.playbackRate ?? 1)) * 1000);
-                                setActiveStoryDurationMs(realDurMs);
+                                setActiveStoryDurationMs(Math.min(maxAllowedSec * 1000, realDurMs));
                               }
                               v.playbackRate = edits?.playbackRate ?? 1;
                               v.volume = Math.max(
