@@ -3796,9 +3796,10 @@ export async function renderAndDownloadStudioExport(options: {
                 resolvedSegments.map(async (seg) => {
                   const segStart = Math.max(0, seg.startTime || 0);
                   const rawEnd = seg.endTime || exportDuration;
-                  const segEnd = resolvedSegments.length === 1
-                    ? exportDuration
-                    : Math.min(exportDuration, Math.max(segStart + 0.2, rawEnd));
+                  const isFullTrack = resolvedSegments.length === 1 || rawEnd >= exportDuration - 1.5;
+                  const segEnd = isFullTrack
+                    ? exportDuration + 15
+                    : Math.min(exportDuration + 15, Math.max(segStart + 0.2, rawEnd));
                   if (segEnd <= segStart) return;
 
                   const url = seg.track.objectUrl || seg.track.audioUrl || seg.track.previewUrl;
@@ -3817,7 +3818,7 @@ export async function renderAndDownloadStudioExport(options: {
                           decoded.duration > 0 ? Math.max(0, (seg.sourceStart || 0) % decoded.duration) : 0;
                         bufSrc.connect(musicGain);
                         bufSrc.start(ctxStartAt + segStart, offset);
-                        bufSrc.stop(ctxStartAt + segEnd + 0.75);
+                        bufSrc.stop(ctxStartAt + segEnd + 15);
                         scheduledRealAudio = true;
                         cleanupCallbacks.push(() => {
                           try {
@@ -3885,7 +3886,7 @@ export async function renderAndDownloadStudioExport(options: {
                     synthSrc.loop = true;
                     synthSrc.connect(musicGain);
                     synthSrc.start(ctxStartAt + segStart);
-                    synthSrc.stop(ctxStartAt + segEnd);
+                    synthSrc.stop(ctxStartAt + segEnd + 15);
                     cleanupCallbacks.push(() => {
                       try {
                         synthSrc.stop();
@@ -4084,9 +4085,16 @@ export async function renderAndDownloadStudioExport(options: {
 
             if (elapsedSec >= exportDuration) {
               finished = true;
-              clearLoops();
-              // Allow final buffered timeslice + tail frame to flush before closing MediaRecorder
+              const tailPump = window.setInterval(() => {
+                try {
+                  drawCompositionFrame(ctx, canvasW, canvasH, exportDuration, assets);
+                  const vtTail = videoTracks[0] as MediaStreamTrack & { requestFrame?: () => void };
+                  if (vtTail && typeof vtTail.requestFrame === 'function') vtTail.requestFrame();
+                } catch {}
+              }, 60);
               window.setTimeout(() => {
+                window.clearInterval(tailPump);
+                clearLoops();
                 try {
                   if (recorder.state === 'recording') {
                     recorder.requestData();
@@ -4097,7 +4105,7 @@ export async function renderAndDownloadStudioExport(options: {
                 } catch {
                   reject(new Error('Recorder stop failed'));
                 }
-              }, 700);
+              }, 900);
             } else {
               rafId = window.requestAnimationFrame(stepFrame);
             }
