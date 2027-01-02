@@ -315,7 +315,7 @@ export function StoriesBar({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [activeIndex, activeStory, isViewerPaused, stories.length, activeStoryDurationMs]);
+  }, [activeIndex, activeStory?.id, isViewerPaused, stories.length, activeStoryDurationMs]);
 
   const goToPrevStory = () => {
     if (activeIndex === null) return;
