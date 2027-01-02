@@ -142,7 +142,6 @@ const PersistentStoryVideo = forwardRef<HTMLVideoElement, PersistentStoryVideoPr
         onLoadedMetadata={onLoadedMetadata}
         onTimeUpdate={onTimeUpdate}
         onEnded={onEnded}
-        onTimeUpdate={onTimeUpdate}
       />
     );
   }
