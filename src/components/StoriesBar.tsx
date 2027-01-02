@@ -136,6 +136,7 @@ const PersistentStoryVideo = forwardRef<HTMLVideoElement, PersistentStoryVideoPr
         loop={loop}
         autoPlay={autoPlay}
         playsInline={playsInline}
+        preload="auto"
         aria-hidden={ariaHidden}
         style={style}
         className={className}
@@ -181,7 +182,11 @@ export function StoriesBar({
   const [isReplyFocused, setIsReplyFocused] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   useEffect(() => {
-    const closeComposer = () => setIsCreating(false);
+    const closeComposer = () => {
+      setIsCreating(false);
+      window.setTimeout(() => setIsCreating(false), 120);
+      window.setTimeout(() => setIsCreating(false), 400);
+    };
     window.addEventListener('socialindia:close-story-composer', closeComposer);
     window.addEventListener('socialindia:open-studio-editor', closeComposer);
     return () => {
@@ -1113,8 +1118,9 @@ export function StoriesBar({
                   <input id="storiesBarGalleryInput" data-story-composer="true" ref={fileInputRef} type="file"
                     accept={GALLERY_ACCEPT}
                     onChange={(e) => {
-                      setIsCreating(false);
                       const f = e.target.files?.[0];
+                      setIsCreating(false);
+                      window.setTimeout(() => setIsCreating(false), 80);
                       if (!f) return;
                       const isVid = isSupportedVideoFile(f);
                       const url = URL.createObjectURL(f);

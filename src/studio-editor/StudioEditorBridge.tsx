@@ -73,8 +73,21 @@ export function StudioEditorBridge({
     let finalFile: File | null = null;
     let finalPreviewUrl = exportedUrl || payload.clips?.[0]?.uri || blobUrl;
 
-    // 1. Try reading rendered output safely without crashing on revoked blob URLs
-    if (exportedUrl && (exportedUrl.startsWith('blob:') || exportedUrl.startsWith('data:'))) {
+    // 1. For gallery/camera videos, prefer the crisp original video file if rendered canvas re-encode risks black frames on mobile
+    const hasCanvasOverlays =
+      (Array.isArray(payload.stickers) && payload.stickers.length > 0) ||
+      (Array.isArray(payload.texts) && payload.texts.length > 0) ||
+      (Array.isArray(payload.pips) && payload.pips.length > 0) ||
+      (Array.isArray(payload.frameSegments) && payload.frameSegments.length > 0) ||
+      (payload.effectId && payload.effectId !== 'none') ||
+      (payload.filterId && payload.filterId !== 'original');
+
+    if (isVid && !hasCanvasOverlays && mediaFile instanceof Blob && mediaFile.size > 1024) {
+      finalFile = mediaFile instanceof File
+        ? mediaFile
+        : new File([mediaFile], `studio_${Date.now()}.mp4`, { type: mediaFile.type || 'video/mp4' });
+      finalPreviewUrl = URL.createObjectURL(finalFile);
+    } else if (exportedUrl && (exportedUrl.startsWith('blob:') || exportedUrl.startsWith('data:'))) {
       try {
         const res = await fetch(exportedUrl);
         const fetchedBlob = await res.blob();
