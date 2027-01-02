@@ -127,6 +127,9 @@ export function StudioEditorBridge({
         : blobUrl || exportedUrl;
 
     const isPhotoSource = mediaType === 'image';
+    const maxCapSec = isPhotoSource ? 35 : 300;
+    const rawTotalSec = Math.round(Number(payload.totalDuration || 0));
+    const exactDurationSec = rawTotalSec > 0 ? Math.min(maxCapSec, Math.max(1, rawTotalSec)) : maxCapSec;
     await onPublish({
       file: finalFile,
       previewUrl: safePreviewUrl,
@@ -135,8 +138,9 @@ export function StudioEditorBridge({
       destination: initialMode === 'story' ? 'story' : 'post',
       aspectId: validAspect,
       mediaEdits: {
+        durationSec: exactDurationSec,
         isPhotoStory: isPhotoSource,
-        maxStorySeconds: isPhotoSource ? 35 : 300,
+        maxStorySeconds: maxCapSec,
       } as any,
     });
 
