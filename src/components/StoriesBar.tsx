@@ -256,6 +256,7 @@ export function StoriesBar({
     setIsReplyFocused(false);
     elapsedMsRef.current = 0;
     setStoryProgress(0);
+    setStoryElapsedSec(0);
     if (activeStory && !activeStory.viewed) {
       onMarkViewed(activeStory.id);
     }
@@ -282,6 +283,7 @@ export function StoriesBar({
       elapsedMsRef.current += dt;
       const pct = Math.min(100, (elapsedMsRef.current / STORY_DURATION_MS) * 100);
       setStoryProgress(pct);
+      setStoryElapsedSec(Math.floor(elapsedMsRef.current / 1000));
 
       if (elapsedMsRef.current >= STORY_DURATION_MS) {
         if (activeIndex < stories.length - 1) {
@@ -556,6 +558,7 @@ export function StoriesBar({
                     posterUrl={story.posterUrl}
                     muted
                     playsInline
+                    preload="metadata"
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
@@ -716,6 +719,15 @@ export function StoriesBar({
                   </div>
                 </button>
 
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="px-2.5 py-1 rounded-full bg-black/55 border border-white/20 text-white text-[11px] font-mono font-semibold tabular-nums backdrop-blur-xs">
+                    {(() => {
+                      const totalS = Math.max(1, Math.round(activeStoryDurationMs / 1000));
+                      const curS = Math.min(totalS, storyElapsedSec);
+                      const fmt = (s: number) => `${Math.floor(s / 60)}:${s % 60 < 10 ? '0' : ''}${s % 60}`;
+                      return `${fmt(curS)} / ${fmt(totalS)}`;
+                    })()}
+                  </span>
                 <button
                   type="button"
                   onClick={() => setActiveIndex(null)}
@@ -724,6 +736,7 @@ export function StoriesBar({
                 >
                   <X className="w-5 h-5" />
                 </button>
+                </div>
               </div>
 
               {/* Full-Screen Story Media Canvas */}
@@ -864,13 +877,22 @@ export function StoriesBar({
                     )}
                   </>
                 ) : (
-                  <ResilientImage
-                    src={activeStory.image}
-                    alt={activeStory.caption}
-                    variant="full"
-                    localMediaId={activeStory.localMediaId}
-                    className="w-full h-full object-cover pointer-events-none"
-                  />
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+                    <ResilientImage
+                      src={activeStory.image}
+                      alt=""
+                      variant="thumb"
+                      localMediaId={activeStory.localMediaId}
+                      className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-75"
+                    />
+                    <ResilientImage
+                      src={activeStory.image}
+                      alt={activeStory.caption}
+                      variant="full"
+                      localMediaId={activeStory.localMediaId}
+                      className="relative z-10 w-full h-full object-contain pointer-events-none"
+                    />
+                  </div>
                 )}
 
                 {/* Contrast Scrims */}
