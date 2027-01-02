@@ -87,6 +87,7 @@ interface PersistentStoryVideoProps {
   className?: string;
   onLoadedMetadata?: (e: React.SyntheticEvent<HTMLVideoElement>) => void;
   onTimeUpdate?: (e: React.SyntheticEvent<HTMLVideoElement>) => void;
+  onEnded?: () => void;
 }
 
 const PersistentStoryVideo = forwardRef<HTMLVideoElement, PersistentStoryVideoProps>(
@@ -104,6 +105,7 @@ const PersistentStoryVideo = forwardRef<HTMLVideoElement, PersistentStoryVideoPr
       className,
       onLoadedMetadata,
       onTimeUpdate,
+      onEnded,
     },
     ref
   ) {
@@ -138,6 +140,8 @@ const PersistentStoryVideo = forwardRef<HTMLVideoElement, PersistentStoryVideoPr
         style={style}
         className={className}
         onLoadedMetadata={onLoadedMetadata}
+        onTimeUpdate={onTimeUpdate}
+        onEnded={onEnded}
         onTimeUpdate={onTimeUpdate}
       />
     );
