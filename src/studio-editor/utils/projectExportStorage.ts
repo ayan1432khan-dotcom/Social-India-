@@ -3246,7 +3246,7 @@ function drawCompositionFrame(
   }
 
   // Scale factor from preview stage (~305px wide) to export canvas
-  const stageScale = vpW / 305;
+  const stageScale = vpW / Math.max(120, Number((state as unknown as { _previewStageWidth?: number })._previewStageWidth) || 235);
 
   // 4. PIP Overlays (with Opacity & Shadow/Ghost Blend Mode support)
   if (!skipEditMode) {

@@ -5152,6 +5152,7 @@ export default function MediaEditorStudio({
         className="flex-1 min-h-0 flex items-center justify-center px-4 py-1.5 relative bg-[#111520] dark:bg-[#090B10]"
       >
         <div
+          id="studioMainPreviewStage"
           style={{
             background: activeGradient ? activeGradient.css : editorState.canvasBg,
             aspectRatio: initialEditorMode === 'story' ? '9 / 16' : (selectedAspect.id === 'original' ? '4 / 5' : `${selectedAspect.ratio}`),
