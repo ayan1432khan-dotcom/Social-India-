@@ -125,6 +125,7 @@ export function StudioEditorBridge({
         ? finalPreviewUrl
         : blobUrl || exportedUrl;
 
+    const isPhotoSource = mediaType === 'image';
     await onPublish({
       file: finalFile,
       previewUrl: safePreviewUrl,
@@ -132,6 +133,10 @@ export function StudioEditorBridge({
       caption: finalCaption,
       destination: initialMode === 'story' ? 'story' : 'post',
       aspectId: validAspect,
+      mediaEdits: {
+        isPhotoStory: isPhotoSource,
+        maxStorySeconds: isPhotoSource ? 35 : 300,
+      } as any,
     });
 
     if (onShowToast) {

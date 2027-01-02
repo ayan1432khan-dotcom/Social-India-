@@ -164,7 +164,7 @@ export function StoriesBar({
   onOpenProEditor,
 }: StoriesBarProps) {
   const { language, t } = useLanguage();
-  const STORY_DURATION_MS = 5000;
+  const STORY_DURATION_MS = 35000;
   const QUICK_STORY_REACTIONS = ['❤️', '😂', '🔥', '👏'] as const;
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
