@@ -3817,7 +3817,7 @@ export async function renderAndDownloadStudioExport(options: {
                           decoded.duration > 0 ? Math.max(0, (seg.sourceStart || 0) % decoded.duration) : 0;
                         bufSrc.connect(musicGain);
                         bufSrc.start(ctxStartAt + segStart, offset);
-                        bufSrc.stop(ctxStartAt + segEnd);
+                        bufSrc.stop(ctxStartAt + segEnd + 0.75);
                         scheduledRealAudio = true;
                         cleanupCallbacks.push(() => {
                           try {
@@ -4097,7 +4097,7 @@ export async function renderAndDownloadStudioExport(options: {
                 } catch {
                   reject(new Error('Recorder stop failed'));
                 }
-              }, 220);
+              }, 700);
             } else {
               rafId = window.requestAnimationFrame(stepFrame);
             }
