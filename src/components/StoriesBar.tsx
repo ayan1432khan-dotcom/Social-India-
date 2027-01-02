@@ -165,6 +165,8 @@ export function StoriesBar({
 }: StoriesBarProps) {
   const { language, t } = useLanguage();
   const STORY_DURATION_MS = 35000;
+  const [activeStoryDurationMs, setActiveStoryDurationMs] = useState<number>(35000);
+  const [storyElapsedSec, setStoryElapsedSec] = useState<number>(0);
   const QUICK_STORY_REACTIONS = ['❤️', '😂', '🔥', '👏'] as const;
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -257,6 +259,8 @@ export function StoriesBar({
     elapsedMsRef.current = 0;
     setStoryProgress(0);
     setStoryElapsedSec(0);
+    const isPhotoOrig = Boolean((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.isPhotoStory) || activeStory?.mediaType === 'image';
+    setActiveStoryDurationMs(isPhotoOrig ? 35000 : 300000);
     if (activeStory && !activeStory.viewed) {
       onMarkViewed(activeStory.id);
     }
@@ -281,11 +285,11 @@ export function StoriesBar({
       const dt = Math.min(120, Math.max(0, now - lastTick));
       lastTick = now;
       elapsedMsRef.current += dt;
-      const pct = Math.min(100, (elapsedMsRef.current / STORY_DURATION_MS) * 100);
+      const pct = Math.min(100, (elapsedMsRef.current / Math.max(1000, activeStoryDurationMs)) * 100);
       setStoryProgress(pct);
       setStoryElapsedSec(Math.floor(elapsedMsRef.current / 1000));
 
-      if (elapsedMsRef.current >= STORY_DURATION_MS) {
+      if (elapsedMsRef.current >= Math.max(1000, activeStoryDurationMs)) {
         if (activeIndex < stories.length - 1) {
           setActiveIndex(activeIndex + 1);
         } else {
@@ -298,7 +302,7 @@ export function StoriesBar({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [activeIndex, activeStory, isViewerPaused, stories.length]);
+  }, [activeIndex, activeStory, isViewerPaused, stories.length, activeStoryDurationMs]);
 
   const goToPrevStory = () => {
     if (activeIndex === null) return;
@@ -558,7 +562,6 @@ export function StoriesBar({
                     posterUrl={story.posterUrl}
                     muted
                     playsInline
-                    preload="metadata"
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
@@ -776,7 +779,7 @@ export function StoriesBar({
 
                       return (
                         <div style={viewportStyle} className="absolute overflow-hidden">
-                          {edits?.blurFill && (
+                          {true && (
                             <PersistentStoryVideo
                               src={activeStory.image}
                               localMediaId={activeStory.localMediaId}
@@ -803,6 +806,15 @@ export function StoriesBar({
                             }
                             onLoadedMetadata={(e) => {
                               const v = e.currentTarget;
+                              if (Number.isFinite(v.duration) && v.duration > 0.5) {
+                                const isPhotoOrig = Boolean((edits as Record<string, unknown> | undefined)?.isPhotoStory);
+                                if (isPhotoOrig) {
+                                  setActiveStoryDurationMs(35000);
+                                } else {
+                                  const realDurMs = Math.round((v.duration / (edits?.playbackRate ?? 1)) * 1000);
+                                  setActiveStoryDurationMs(Math.min(300000, realDurMs));
+                                }
+                              }
                               v.playbackRate = edits?.playbackRate ?? 1;
                               v.volume = Math.max(
                                 0,
@@ -827,7 +839,7 @@ export function StoriesBar({
                               transform: transformValue,
                             }}
                             className={`relative w-full h-full ${
-                              edits?.blurFill ? 'object-contain' : 'object-cover'
+                              'object-contain'
                             }`}
                           />
                         </div>
