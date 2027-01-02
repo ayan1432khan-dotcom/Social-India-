@@ -5160,7 +5160,7 @@ export default function MediaEditorStudio({
             isFullscreen ? 'max-w-[92%]' : ''
           }`}
         >
-          {/* Blurred backdrop when aspect ratio creates bars (always active in Story 9:16 mode) */}
+          {/* Blurred backdrop when aspect ratio creates bars (active in Story 9:16 and Post 4:5 modes) */}
           {(initialEditorMode === 'story' || editorState.canvasBlur) && activeClipInfo.clip && (
             activeClipInfo.clip.type === 'video' ? (
               <video
@@ -5186,9 +5186,15 @@ export default function MediaEditorStudio({
             const cropCfg = isCroppingNow ? draftCrop : clip.crop || DEFAULT_CROP;
             const cSafeW = Math.max(0.05, cropCfg.width || 1);
             const cSafeH = Math.max(0.05, cropCfg.height || 1);
-            const effectiveRatio = isCroppingNow
-              ? selectedAspect.ratio
-              : (selectedAspect.ratio * cSafeW) / cSafeH;
+            const hasCustomCrop =
+              Math.abs((cropCfg.x || 0)) > 0.005 ||
+              Math.abs((cropCfg.y || 0)) > 0.005 ||
+              Math.abs(cSafeW - 1) > 0.005 ||
+              Math.abs(cSafeH - 1) > 0.005;
+            const effectiveRatio =
+              isCroppingNow || !hasCustomCrop
+                ? selectedAspect.ratio
+                : (selectedAspect.ratio * cSafeW) / cSafeH;
             const innerWMult = isCroppingNow ? 1 : 1 / cSafeW;
             const innerHMult = isCroppingNow ? 1 : 1 / cSafeH;
             const shiftXPct = isCroppingNow ? 0 : (0.5 - ((cropCfg.x || 0) + cSafeW / 2)) * 100;
@@ -5258,7 +5264,7 @@ export default function MediaEditorStudio({
                       style={{
                         filter: skipEditMode ? 'none' : combinedFilter,
                       }}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${hasCustomCrop && !isCroppingNow ? 'object-cover' : 'object-contain'}`}
                     />
                   ) : (
                     <img
@@ -5268,7 +5274,7 @@ export default function MediaEditorStudio({
                       style={{
                         filter: skipEditMode ? 'none' : combinedFilter,
                       }}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${hasCustomCrop && !isCroppingNow ? 'object-cover' : 'object-contain'}`}
                     />
                   )}
                 </div>
