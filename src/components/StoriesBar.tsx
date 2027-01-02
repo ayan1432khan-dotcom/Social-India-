@@ -259,8 +259,13 @@ export function StoriesBar({
     elapsedMsRef.current = 0;
     setStoryProgress(0);
     setStoryElapsedSec(0);
-    const isPhotoOrig = Boolean((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.isPhotoStory) || activeStory?.mediaType === 'image';
-    setActiveStoryDurationMs(isPhotoOrig ? 35000 : 300000);
+    const savedDurSec = Number((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.durationSec || 0);
+    if (savedDurSec > 0) {
+      setActiveStoryDurationMs(savedDurSec * 1000);
+    } else {
+      const isPhotoOrig = Boolean((activeStory?.mediaEdits as Record<string, unknown> | undefined)?.isPhotoStory) || activeStory?.mediaType === 'image';
+      setActiveStoryDurationMs(isPhotoOrig ? 15000 : 30000);
+    }
     if (activeStory && !activeStory.viewed) {
       onMarkViewed(activeStory.id);
     }
@@ -806,14 +811,12 @@ export function StoriesBar({
                             }
                             onLoadedMetadata={(e) => {
                               const v = e.currentTarget;
-                              if (Number.isFinite(v.duration) && v.duration > 0.5) {
-                                const isPhotoOrig = Boolean((edits as Record<string, unknown> | undefined)?.isPhotoStory);
-                                if (isPhotoOrig) {
-                                  setActiveStoryDurationMs(35000);
-                                } else {
-                                  const realDurMs = Math.round((v.duration / (edits?.playbackRate ?? 1)) * 1000);
-                                  setActiveStoryDurationMs(Math.min(300000, realDurMs));
-                                }
+                              const savedDurSec = Number((edits as Record<string, unknown> | undefined)?.durationSec || 0);
+                              if (savedDurSec > 0) {
+                                setActiveStoryDurationMs(savedDurSec * 1000);
+                              } else if (Number.isFinite(v.duration) && v.duration > 0.5) {
+                                const realDurMs = Math.round((v.duration / (edits?.playbackRate ?? 1)) * 1000);
+                                setActiveStoryDurationMs(realDurMs);
                               }
                               v.playbackRate = edits?.playbackRate ?? 1;
                               v.volume = Math.max(
@@ -836,7 +839,7 @@ export function StoriesBar({
                             }}
                             style={{
                               filter: edits?.cssFilter,
-                              transform: transformValue,
+                              transform: (edits as Record<string, unknown> | undefined)?.durationSec ? 'none' : transformValue,
                             }}
                             className={`relative w-full h-full ${
                               'object-contain'
