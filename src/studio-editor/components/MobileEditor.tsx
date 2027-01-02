@@ -4584,9 +4584,12 @@ export default function MediaEditorStudio({
     const exportEffectId = firstSpotEffect?.effectId || resolveActiveEffectId(firstClip?.effectId, editorState.effectId);
 
     try {
+      const stageEl = typeof document !== 'undefined' ? document.getElementById('studioMainPreviewStage') : null;
+      const measuredStageW = stageEl && stageEl.clientWidth > 60 ? stageEl.clientWidth : 205;
+      const stateWithStageWidth = { ...editorState, _previewStageWidth: measuredStageW } as EditorState;
       const [rendered, serializedState] = await Promise.all([
         renderAndDownloadStudioExport({
-          state: editorState,
+          state: stateWithStageWidth,
           skipEditMode,
           totalDuration,
           signal: abortController.signal,
