@@ -68,7 +68,6 @@ export function StudioEditorBridge({
       Boolean((payload as ExportCompletePayload & { exportedIsVideo?: boolean }).exportedIsVideo) ||
       mediaType === 'video';
     const validAspect = initialMode === 'story' ? '9:16' : ((payload.aspectId as any) || 'original');
-    const exactDurationSec = Math.max(1, Math.round(Number(payload.totalDuration || payload.duration || 0)));
     const finalCaption = payload.caption?.trim() || initialCaption || '';
 
     let finalFile: File | null = null;
