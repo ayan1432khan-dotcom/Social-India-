@@ -302,7 +302,7 @@ export function StoriesBar({
       setStoryProgress(pct);
       setStoryElapsedSec(Math.min(Math.round(activeStoryDurationMs / 1000), Math.floor(effectiveElapsedMs / 1000)));
 
-      if (elapsedMsRef.current >= Math.max(1000, activeStoryDurationMs)) {
+      if (effectiveElapsedMs >= Math.max(1000, activeStoryDurationMs)) {
         if (activeIndex < stories.length - 1) {
           setActiveIndex(activeIndex + 1);
         } else {
@@ -811,8 +811,15 @@ export function StoriesBar({
                             localMediaId={activeStory.localMediaId}
                             posterUrl={activeStory.posterUrl}
                             autoPlay
-                            loop
                             playsInline
+                            onEnded={() => {
+                              setStoryProgress(100);
+                              if (activeIndex !== null && activeIndex < stories.length - 1) {
+                                setActiveIndex(activeIndex + 1);
+                              } else {
+                                setActiveIndex(null);
+                              }
+                            }}
                             muted={
                               Boolean(edits?.originalMuted) ||
                               edits?.originalVolume === 0
