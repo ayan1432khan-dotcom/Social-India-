@@ -290,9 +290,14 @@ export function StoriesBar({
       const dt = Math.min(120, Math.max(0, now - lastTick));
       lastTick = now;
       elapsedMsRef.current += dt;
-      const pct = Math.min(100, (elapsedMsRef.current / Math.max(1000, activeStoryDurationMs)) * 100);
+      const vid = storyVideoRef.current;
+      const effectiveElapsedMs =
+        vid && !vid.paused && Number.isFinite(vid.currentTime) && vid.currentTime > 0
+          ? Math.max(elapsedMsRef.current, vid.currentTime * 1000)
+          : elapsedMsRef.current;
+      const pct = Math.min(100, (effectiveElapsedMs / Math.max(1000, activeStoryDurationMs)) * 100);
       setStoryProgress(pct);
-      setStoryElapsedSec(Math.floor(elapsedMsRef.current / 1000));
+      setStoryElapsedSec(Math.min(Math.round(activeStoryDurationMs / 1000), Math.floor(effectiveElapsedMs / 1000)));
 
       if (elapsedMsRef.current >= Math.max(1000, activeStoryDurationMs)) {
         if (activeIndex < stories.length - 1) {

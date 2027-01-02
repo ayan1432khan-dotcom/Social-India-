@@ -2462,7 +2462,7 @@ function drawCompositionFrame(
       : imagesMap.get(clip.src);
 
   // Blurred backdrop matching MobileEditor.tsx (`scale-110 blur-xl opacity-45`)
-  if (state.canvasBlur && clipSource) {
+  if (clipSource) {
     ctx.save();
     ctx.globalAlpha = 0.45;
     if (supportsCtxFilter) {
@@ -2928,7 +2928,7 @@ function drawCompositionFrame(
         (clip.flipH ? -1 : 1) * (cropCfg.zoom || 1) * fxScaleX * 1.04,
         (clip.flipV ? -1 : 1) * (cropCfg.zoom || 1) * fxScaleY * 1.04
       );
-      drawCoverImage(ctx, clipSource, innerW, innerH);
+      drawContainImage(ctx, clipSource, innerW, innerH);
       ctx.restore();
     }
 
@@ -2943,7 +2943,7 @@ function drawCompositionFrame(
       (clip.flipH ? -1 : 1) * (cropCfg.zoom || 1) * fxScaleX,
       (clip.flipV ? -1 : 1) * (cropCfg.zoom || 1) * fxScaleY
     );
-    drawCoverImage(ctx, clipSource, innerW, innerH);
+    drawContainImage(ctx, clipSource, innerW, innerH);
     ctx.restore();
 
     // Filter/Brightness fallback overlay for Safari/older WebViews lacking ctx.filter
