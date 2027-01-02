@@ -728,14 +728,14 @@ export function StoriesBar({
                       return `${fmt(curS)} / ${fmt(totalS)}`;
                     })()}
                   </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveIndex(null)}
-                  aria-label={t.stories.closeStory}
-                  className="min-h-[44px] min-w-[44px] rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(null)}
+                    aria-label={t.stories.closeStory}
+                    className="min-h-[44px] min-w-[44px] rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
